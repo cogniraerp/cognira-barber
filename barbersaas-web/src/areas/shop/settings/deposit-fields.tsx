@@ -19,11 +19,13 @@ export function depositLabel(r: DepositRule | null | undefined): string {
  * Tipo y monto de un adelanto: porcentaje (1–100), monto fijo en soles o pago total.
  * `inherit` agrega la opción "Usar la regla general" (excepción de un servicio).
  */
-export function DepositFields({ value, onChange, inherit, error }: {
+export function DepositFields({ value, onChange, inherit, error, hideNone }: {
   value: DepositRule | null;
   onChange: (v: DepositRule | null) => void;
   inherit?: boolean;
   error?: string;
+  /** Sin la opción "Sin adelanto" (cuando lo enciende/apaga un interruptor). */
+  hideNone?: boolean;
 }) {
   const mode: Mode | 'inherit' = value === null ? 'inherit' : !value.required ? 'none' : value.type;
   const [text, setText] = useState(value?.type === 'fixed' ? centsToInput(value.value) : value?.type === 'percent' ? String(value.value) : '');
@@ -42,11 +44,11 @@ export function DepositFields({ value, onChange, inherit, error }: {
   };
   return (
     <div className="grid gap-3 sm:grid-cols-2">
-      <Field label="Adelanto">
+      <Field label={hideNone ? 'Cómo se calcula' : 'Adelanto'}>
         {(p) => (
           <Select {...p} value={mode} onChange={(e) => pick(e.target.value as Mode | 'inherit')}>
             {inherit && <option value="inherit">Usar la regla general</option>}
-            <option value="none">Sin adelanto</option>
+            {!hideNone && <option value="none">Sin adelanto</option>}
             <option value="percent">Porcentaje del precio</option>
             <option value="fixed">Monto fijo</option>
             <option value="full">Pago total al reservar</option>

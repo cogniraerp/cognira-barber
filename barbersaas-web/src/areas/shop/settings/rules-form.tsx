@@ -6,11 +6,13 @@ import { Button } from '@/components/ui/button';
 import { Checkbox, Select } from '@/components/ui/form';
 import { Field, Input } from '@/components/ui/input';
 import { Alert, Skeleton } from '@/components/ui/misc';
+import { Switch } from '@/components/ui/switch';
 import { errorMessage } from '@/lib/errors';
 import i18n from '@/lib/i18n';
 import { Link } from 'react-router';
 import { useShop } from '../shop-context';
 import { DepositFields } from './deposit-fields';
+import { NoGatewayWarning } from './no-gateway-warning';
 import { Section } from './shared';
 import { saved, useRefreshShop } from './shared-utils';
 
@@ -61,8 +63,24 @@ function RulesEditor({ initial }: { initial: BookingRulesDto }) {
           ? 'El cliente paga el adelanto con tu pasarela para confirmar su reserva; el horario queda apartado mientras paga. Se descuenta al cobrar en caja.'
           : 'Disponible en los planes con pagos en línea (Pro o Premium).'}>
         <div className="grid gap-3">
-          <DepositFields value={{ required: dep.required, type: dep.type, value: dep.value }} error={fe['deposit.value']}
-            onChange={(v) => set({ deposit: { ...dep, ...(v ?? { required: false, type: 'percent', value: 0 }) } })} />
+          <Switch
+            label="Cobrar un adelanto para confirmar la reserva"
+            description="El cliente paga una parte (o todo) al reservar en línea. Si lo apagas, las reservas se confirman al instante sin pagar."
+            checked={dep.required}
+            disabled={!onlinePayments}
+            onChange={(on) =>
+              set({
+                deposit: on
+                  ? { ...dep, required: true, ...(dep.value > 0 || dep.type === 'full' ? {} : { type: 'percent' as const, value: 50 }) }
+                  : { ...dep, required: false },
+              })
+            }
+          />
+          {dep.required && (
+            <DepositFields hideNone value={{ required: true, type: dep.type, value: dep.value }} error={fe['deposit.value']}
+              onChange={(v) => set({ deposit: { ...dep, ...(v ?? { required: false, type: 'percent', value: 0 }) } })} />
+          )}
+          {dep.required && <NoGatewayWarning />}
           {dep.required && (
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Pedirlo a">{(p) => <Select {...p} value={dep.appliesTo} onChange={(e) => set({ deposit: { ...dep, appliesTo: e.target.value as 'all' } })}><option value="all">Todos los clientes</option><option value="new_or_no_show">Solo clientes nuevos o que ya faltaron</option></Select>}</Field>
