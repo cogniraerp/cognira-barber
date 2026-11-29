@@ -607,6 +607,15 @@ Email: Resend (`RESEND_API_KEY`); sin clave, en local se imprime en consola. El 
 - **Envío:** si la instancia no está `open`, el mensaje queda como envío manual (`wa.me`). Entre envíos de un mismo número hay al menos 2,5 s.
 - **Pruebas:** `evolution.spec.ts` (Evolution simulado) y `test/e2e/whatsapp-evolution.e2e.spec.ts`.
 
+## Verificación en dos pasos (2FA)
+
+TOTP (RFC 6238, apps como Google Authenticator) para cualquier cuenta; la web la ofrece en **Plataforma → Seguridad**.
+- `GET /v1/me/2fa`, `POST /v1/me/2fa/setup` (clave y `otpauthUri`), `POST /v1/me/2fa/enable` (`code`; devuelve 10 códigos de respaldo una sola vez), `POST /v1/me/2fa/recovery-codes`, `POST /v1/me/2fa/disable` (`password` + `code`).
+- Login: con la 2FA activa, `POST /v1/auth/login` sin `code` responde 401 `MFA_REQUIRED` (solo si la contraseña es correcta); un código malo o repetido, 401 `MFA_INVALID`.
+- El secreto va cifrado con `ENCRYPTION_KEY`; los códigos de respaldo, como hash y de un solo uso. Un código TOTP no se acepta dos veces.
+- 5 códigos incorrectos seguidos bloquean la cuenta 15 minutos (además del límite por IP).
+- **Si el superadmin pierde el teléfono y los códigos:** con el usuario dueño de la base, `UPDATE users SET totp_secret_enc = NULL, totp_key_version = NULL, totp_enabled_at = NULL, totp_recovery_hashes = '{}', totp_last_step = NULL, totp_failed_count = 0, totp_locked_until = NULL WHERE email = '…';`
+
 ## Contrato OpenAPI
 
 `pnpm openapi:export` → `openapi.json` (3.0), que `barbersaas-web` copia y genera su cliente con Orval.

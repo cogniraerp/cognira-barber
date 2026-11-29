@@ -205,6 +205,7 @@ function appRoutes(): RouteObject[] {
                 { path: 'reclamaciones', lazy: lazy(() => import('@/areas/platform/complaints-page'), (m) => m.ComplaintsPage) },
                 { path: 'whatsapp', lazy: lazy(() => import('@/areas/platform/whatsapp-page'), (m) => m.PlatformWhatsAppPage) },
                 { path: 'auditoria', lazy: lazy(() => import('@/areas/platform/audit-page'), (m) => m.AuditPage) },
+                { path: 'seguridad', lazy: lazy(() => import('@/areas/platform/security-page'), (m) => m.SecurityPage) },
               ],
             },
           ],

@@ -1,10 +1,11 @@
-import { BookOpenText, CreditCard, FileText, Gauge, HandCoins, Layers, LogOut, MessageCircle, Store } from 'lucide-react';
+import { BookOpenText, CreditCard, FileText, Gauge, HandCoins, Layers, LogOut, MessageCircle, ShieldCheck, Store } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, NavLink, Outlet } from 'react-router';
 import { BrandMark, Initials, Wordmark } from '@/components/brand';
 import { LanguageToggle } from '@/components/layout/language-toggle';
 import { sideItem } from '@/components/side-item';
 import { Button } from '@/components/ui/button';
+import { TwoFactorNudge } from './components/two-factor-nudge';
 import { useLogout } from '@/features/auth/use-logout';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/stores/auth';
@@ -18,6 +19,7 @@ const NAV = [
   { to: 'reclamaciones', label: 'nav.complaints', icon: BookOpenText },
   { to: 'whatsapp', label: 'nav.platformWhatsapp', icon: MessageCircle, superOnly: true },
   { to: 'auditoria', label: 'nav.audit', icon: FileText },
+  { to: 'seguridad', label: 'nav.security', icon: ShieldCheck },
 ];
 
 /** Panel de plataforma: barra lateral navy de la línea Cognira (en móvil, menú horizontal arriba). */
@@ -66,6 +68,7 @@ export function PlatformLayout() {
         </div>
       </aside>
       <main className="min-w-0 md:pl-64">
+        <TwoFactorNudge />
         <Outlet />
       </main>
     </div>

@@ -7,6 +7,14 @@ import type { AuthUser } from '../../common/auth/auth.types';
 import { PrismaService } from '../../infra/prisma/prisma.service';
 import { AccountRecoveryService } from '../auth/account-recovery.service';
 import {
+  RecoveryCodesDto,
+  TwoFactorCodeDto,
+  TwoFactorDisableDto,
+  TwoFactorSetupDto,
+  TwoFactorStatusDto,
+} from '../auth/dto/auth.dto';
+import { TwoFactorService } from '../auth/two-factor.service';
+import {
   CreateMyBarbershopDto,
   CreatedBarbershopDto,
   MeDto,
@@ -34,7 +42,52 @@ export class MeController {
     private readonly prisma: PrismaService,
     private readonly signup: SignupService,
     private readonly recovery: AccountRecoveryService,
+    private readonly twoFactor: TwoFactorService,
   ) {}
+
+  // ── Verificación en dos pasos (TOTP) de la propia cuenta ──
+  @Get('2fa')
+  @ZodResponse({ type: TwoFactorStatusDto })
+  twoFactorStatus(@CurrentUser() user: AuthUser) {
+    return this.twoFactor.status(user.userId);
+  }
+
+  /** Genera la clave y el enlace del QR (aún no activa nada). */
+  @Post('2fa/setup')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 10, ttl: 3_600_000 } })
+  @ZodResponse({ type: TwoFactorSetupDto, status: 200 })
+  twoFactorSetup(@CurrentUser() user: AuthUser) {
+    return this.twoFactor.setup(user.userId);
+  }
+
+  /** Confirma el primer código y devuelve los códigos de respaldo (se muestran una sola vez). */
+  @Post('2fa/enable')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @ZodResponse({ type: RecoveryCodesDto, status: 200 })
+  twoFactorEnable(@CurrentUser() user: AuthUser, @Body() dto: TwoFactorCodeDto) {
+    return this.twoFactor.enable(user.userId, dto.code);
+  }
+
+  @Post('2fa/disable')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @ApiNoContentResponse()
+  async twoFactorDisable(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: TwoFactorDisableDto,
+  ): Promise<void> {
+    await this.twoFactor.disable(user.userId, dto.password, dto.code);
+  }
+
+  @Post('2fa/recovery-codes')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @ZodResponse({ type: RecoveryCodesDto, status: 200 })
+  twoFactorRecovery(@CurrentUser() user: AuthUser, @Body() dto: TwoFactorCodeDto) {
+    return this.twoFactor.regenerateRecovery(user.userId, dto.code);
+  }
 
   /** Reenvía el link para confirmar el correo (409 si ya está verificado; 429 si fue hace < 1 min). */
   @Post('email/resend-verification')

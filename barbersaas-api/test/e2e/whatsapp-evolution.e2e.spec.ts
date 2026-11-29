@@ -223,7 +223,7 @@ describe('ritmo anti-bloqueo en el despachador', () => {
     const id = randomUUID();
     await owner.query(
       `INSERT INTO message_logs (id, barbershop_id, appointment_id, event, channel, provider, "to", status, scheduled_for, updated_at)
-       VALUES ($1, $2, $3, 'booking_confirmed', 'whatsapp', 'pending', '+51911222333', 'queued', now() - interval '1 minute', now())`,
+       VALUES ($1, $2, $3, 'booking_confirmed', 'whatsapp', 'pending', '+51911222333', 'queued', now() - interval '1 day', now())`,
       [id, shopId, apptId],
     );
     return id;

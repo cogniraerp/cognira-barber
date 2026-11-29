@@ -287,23 +287,32 @@ model PlatformSettings {
 // ───────────────────────────── Usuarios ─────────────────────────────
 
 model User {
-  id              String        @id @default(uuid()) @db.Uuid
-  email           String        @unique
-  phone           String?
-  fullName        String        @map("full_name")
-  avatarUrl       String?       @map("avatar_url")
+  id                 String        @id @default(uuid()) @db.Uuid
+  email              String        @unique
+  phone              String?
+  fullName           String        @map("full_name")
+  avatarUrl          String?       @map("avatar_url")
   /// Solo para el proveedor de auth local (null cuando se use un IdP externo).
-  passwordHash    String?       @map("password_hash")
-  platformRole    PlatformRole? @map("platform_role")
-  locale          String        @default("es-PE")
-  lastLoginAt     DateTime?     @map("last_login_at") @db.Timestamptz(6)
+  passwordHash       String?       @map("password_hash")
+  platformRole       PlatformRole? @map("platform_role")
+  locale             String        @default("es-PE")
+  lastLoginAt        DateTime?     @map("last_login_at") @db.Timestamptz(6)
   /// Cuándo confirmó que el correo es suyo (link de verificación o restablecer la contraseña).
-  emailVerifiedAt DateTime?     @map("email_verified_at") @db.Timestamptz(6)
+  emailVerifiedAt    DateTime?     @map("email_verified_at") @db.Timestamptz(6)
   /// Aceptó los Términos y la Política de privacidad (Ley 29733) al registrarse.
-  termsAcceptedAt DateTime?     @map("terms_accepted_at") @db.Timestamptz(6)
-  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt       DateTime?     @map("deleted_at") @db.Timestamptz(6)
+  termsAcceptedAt    DateTime?     @map("terms_accepted_at") @db.Timestamptz(6)
+  /// 2FA (TOTP): secreto cifrado con CryptoService; activo cuando totpEnabledAt no es null.
+  totpSecretEnc      Bytes?        @map("totp_secret_enc")
+  totpKeyVersion     Int?          @map("totp_key_version")
+  totpEnabledAt      DateTime?     @map("totp_enabled_at") @db.Timestamptz(6)
+  /// SHA-256 de los códigos de respaldo que quedan sin usar.
+  totpRecoveryHashes String[]      @default([]) @map("totp_recovery_hashes")
+  totpLastStep       BigInt?       @map("totp_last_step")
+  totpFailedCount    Int           @default(0) @map("totp_failed_count")
+  totpLockedUntil    DateTime?     @map("totp_locked_until") @db.Timestamptz(6)
+  createdAt          DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt          DateTime?     @map("deleted_at") @db.Timestamptz(6)
 
   memberships Membership[]
   sessions    AuthSession[]

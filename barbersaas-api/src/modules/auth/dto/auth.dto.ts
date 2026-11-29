@@ -1,5 +1,6 @@
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
+import { IsoDate } from '../../../common/http/zod';
 
 // Normaliza ANTES de validar: los emails pegados suelen traer espacios o mayúsculas.
 const email = z.string().trim().toLowerCase().pipe(z.email('Email inválido').max(254));
@@ -24,6 +25,8 @@ export class RegisterDto extends createZodDto(RegisterSchema) {}
 export const LoginSchema = z.object({
   email,
   password: z.string().min(1).max(128),
+  /** Código de la app de autenticación (6 dígitos) o de respaldo, si la cuenta tiene 2FA. */
+  code: z.string().trim().max(20).optional(),
 });
 export class LoginDto extends createZodDto(LoginSchema) {}
 
@@ -58,3 +61,31 @@ export class ResetPasswordDto extends createZodDto(ResetPasswordSchema) {}
 
 export const VerifyEmailSchema = z.object({ token: oneTimeToken });
 export class VerifyEmailDto extends createZodDto(VerifyEmailSchema) {}
+
+// ── Verificación en dos pasos ──
+const mfaCode = z.string().trim().min(6).max(20);
+export const TwoFactorStatusSchema = z.object({
+  enabled: z.boolean(),
+  enabledAt: IsoDate.nullable(),
+  recoveryCodesLeft: z.number().int(),
+});
+export class TwoFactorStatusDto extends createZodDto(TwoFactorStatusSchema, { codec: true }) {}
+
+export const TwoFactorSetupSchema = z.object({
+  /** Clave en base32 para escribirla a mano si no se puede escanear. */
+  secret: z.string(),
+  otpauthUri: z.string(),
+});
+export class TwoFactorSetupDto extends createZodDto(TwoFactorSetupSchema) {}
+
+export const TwoFactorCodeSchema = z.object({ code: mfaCode });
+export class TwoFactorCodeDto extends createZodDto(TwoFactorCodeSchema) {}
+
+export const TwoFactorDisableSchema = z.object({
+  password: z.string().min(1).max(128),
+  code: mfaCode,
+});
+export class TwoFactorDisableDto extends createZodDto(TwoFactorDisableSchema) {}
+
+export const RecoveryCodesSchema = z.object({ recoveryCodes: z.array(z.string()) });
+export class RecoveryCodesDto extends createZodDto(RecoveryCodesSchema) {}

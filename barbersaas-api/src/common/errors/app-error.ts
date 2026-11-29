@@ -15,6 +15,10 @@ export const ErrorCode = {
   SLOT_TAKEN: 'SLOT_TAKEN',
   /** La pasarela de pago respondió con error o no respondió. */
   GATEWAY_ERROR: 'GATEWAY_ERROR',
+  /** La cuenta tiene verificación en dos pasos: falta el código (`code`) en el login. */
+  MFA_REQUIRED: 'MFA_REQUIRED',
+  /** Código de verificación en dos pasos incorrecto, ya usado o cuenta bloqueada temporalmente. */
+  MFA_INVALID: 'MFA_INVALID',
   INTERNAL: 'INTERNAL',
 } as const;
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

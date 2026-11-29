@@ -10,6 +10,7 @@ import { PrismaService, type Tx } from '../../infra/prisma/prisma.service';
 import type { AuthTokens, LoginDto, RegisterDto } from './dto/auth.dto';
 import { AccountRecoveryService } from './account-recovery.service';
 import { dummyHash, hashPassword, verifyPassword } from './password';
+import { TwoFactorService } from './two-factor.service';
 
 type UserRow = {
   id: string;
@@ -29,6 +30,7 @@ export class AuthService {
     private readonly tokens: TokenService,
     private readonly audit: AuditService,
     private readonly recovery: AccountRecoveryService,
+    private readonly twoFactor: TwoFactorService,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
@@ -66,14 +68,16 @@ export class AuthService {
     const found = await this.prisma.run({ kind: 'system' }, (tx) =>
       tx.user.findFirst({
         where: { email: dto.email, deletedAt: null },
-        select: { ...userSelect, passwordHash: true },
+        select: { ...userSelect, passwordHash: true, totpEnabledAt: true },
       }),
     );
     const ok = await verifyPassword(found?.passwordHash ?? (await dummyHash()), dto.password);
     if (!found || !found.passwordHash || !ok)
       throw AppError.unauthenticated('Email o contraseña incorrectos');
 
-    const { passwordHash: _ignored, ...user } = found;
+    // Segundo paso (solo con la contraseña correcta, para no revelar qué cuentas tienen 2FA).
+    if (found.totpEnabledAt) await this.twoFactor.check(found.id, dto.code);
+    const { passwordHash: _ignored, totpEnabledAt: _t, ...user } = found;
     return this.prisma.run({ kind: 'system' }, async (tx) => {
       await tx.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
       RequestContext.patch({ userId: user.id });

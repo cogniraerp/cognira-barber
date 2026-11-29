@@ -283,6 +283,10 @@ El panel usa la misma línea gráfica que **Cognira ERP** (Kardex) y **Cognira D
 
 Los colores y la fuente de marca llegan de la API y se aplican como variables CSS (`--brand`, `--brand-foreground`, `--accent`, `--font-brand`). El color de texto sobre la marca lo calcula la API para cumplir el contraste WCAG. La fuente de marca se usa **solo en títulos**: las fuentes "display" no son legibles en texto corrido.
 
+## Seguridad (2FA)
+
+`areas/platform/security-page.tsx` (ruta `/platform/seguridad`): QR para la app de autenticación, códigos de respaldo (copiar o descargar), regenerarlos y desactivar. El superadmin sin 2FA ve un aviso arriba (`components/two-factor-nudge.tsx`). El login pide el "Código de verificación" cuando la API responde `MFA_REQUIRED`.
+
 ## Scripts
 
 | Script | |
