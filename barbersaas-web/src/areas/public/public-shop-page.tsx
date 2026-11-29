@@ -5,6 +5,7 @@ import { usePublicBookingControllerShop } from '@/api/generated/endpoints';
 import type { PublicShopDtoOutput } from '@/api/generated/model';
 import { LegalLinks } from '@/components/legal/legal-links';
 import { NotFound } from '@/components/layout/route-error';
+import { MovedRedirect } from './moved-redirect';
 import { Button } from '@/components/ui/button';
 import { buttonVariants } from '@/components/ui/button-variants';
 import { Skeleton } from '@/components/ui/misc';
@@ -45,6 +46,7 @@ export function PublicShopPage() {
         <Skeleton className="h-24" />
       </div>
     );
+  if (shop.error && env.movedTo) return <MovedRedirect to={env.movedTo} />;
   if (shop.error || !shop.data) return <NotFound />;
   return <Shop shop={shop.data} base={base} />;
 }

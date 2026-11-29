@@ -113,6 +113,7 @@ jobs:
             VITE_API_URL=https://api.${{ env.ROOT }}
             VITE_ROOT_DOMAIN=${{ env.ROOT }}
             VITE_PUBLIC_SUBDOMAINS=false
+            VITE_MOVED_TO=${{ env.ENV_NAME == 'staging' && 'https://app.barber.codecraft.net.pe' || '' }}
           tags: |
             ${{ env.REGISTRY }}/cognira-barber-web:${{ env.TAG }}
             ${{ env.REGISTRY }}/cognira-barber-web:${{ env.TAG }}-${{ github.sha }}

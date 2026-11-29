@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/input';
 import { Alert } from '@/components/ui/misc';
 import { ApiError } from '@/api/errors';
+import { env } from '@/lib/env';
 import { errorMessage } from '@/lib/errors';
 import { safeNext } from '@/lib/safe-next';
 import { useAuth, type SessionUser } from '@/stores/auth';
@@ -61,6 +62,12 @@ export function LoginPage() {
       }
     >
       <form onSubmit={onSubmit} className="grid gap-4" noValidate>
+        {env.movedTo && (
+          <Alert tone="info" title="Este es el ambiente de pruebas">
+            Si tu barbería ya trabaja con Cognira Barber, entra en{' '}
+            <a href={`${env.movedTo}/login`} className="font-medium underline underline-offset-4">{env.movedTo.replace(/^https?:\/\//, '')}</a>.
+          </Alert>
+        )}
         {login.error && !(login.error instanceof ApiError && login.error.code === 'MFA_REQUIRED') ? (
           <Alert title={errorMessage(login.error, t)} />
         ) : null}
