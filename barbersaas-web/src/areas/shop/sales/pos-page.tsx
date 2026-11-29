@@ -1,5 +1,5 @@
-import { CalendarCheck, Clock, Lock, Minus, Plus, Search, ShoppingBag, Trash2, UserRound, X } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { CalendarCheck, ChevronDown, Clock, Lock, Minus, Plus, Search, ShoppingBag, Trash2, UserRound, X } from 'lucide-react';
+import { useCallback, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import {
   useCashControllerCurrent,
@@ -77,6 +77,14 @@ function Pos({ appointment }: { appointment: AppointmentDto | null }) {
   const [tab, setTab] = useState<'service' | 'product'>('service');
   const [dialog, setDialog] = useState<'pay' | 'open' | null>(null);
   const [done, setDone] = useState<{ sale: SaleDto; change: number } | null>(null);
+  // La barra del total (celular) se oculta cuando el botón Cobrar ya está a la vista.
+  const [payVisible, setPayVisible] = useState(false);
+  const watchPay = useCallback((el: HTMLDivElement | null) => {
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(([e]) => setPayVisible(!!e?.isIntersecting), { rootMargin: '0px 0px -96px 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   const activeStaff = (staff.data ?? []).filter((s) => s.isActive);
   const servicePrice = (serviceId: string, staffId: string | null) => {
@@ -101,6 +109,7 @@ function Pos({ appointment }: { appointment: AppointmentDto | null }) {
   const svcList = (services.data ?? []).filter((s) => s.isActive && (!needle || s.name.toLowerCase().includes(needle)));
   const prodList = (products.data?.items ?? []).filter((p) => !needle || p.name.toLowerCase().includes(needle) || p.sku?.toLowerCase().includes(needle) || p.barcode === q.trim());
 
+  const itemCount = lines.reduce((n, l) => n + l.quantity, 0);
   const subtotal = lines.reduce((n, l) => n + l.unitPriceCents * l.quantity, 0);
   const discountCents = discount ? parseMoney(discount) : 0;
   const tipCents = tip ? parseMoney(tip) : 0;
@@ -135,7 +144,7 @@ function Pos({ appointment }: { appointment: AppointmentDto | null }) {
   };
 
   return (
-    <div className="mx-auto grid max-w-7xl gap-4 p-4 sm:p-6 lg:p-8">
+    <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] gap-4 p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8">
       <PageHeader title="Cobrar" subtitle="Servicios y productos, descuento, propina y pago mixto." />
       {cashClosed && (
         <Alert title="La caja está cerrada">
@@ -161,7 +170,7 @@ function Pos({ appointment }: { appointment: AppointmentDto | null }) {
             <label className="relative flex-1">
               <span className="sr-only">Buscar</span>
               <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" aria-hidden />
-              <Input className="pl-9" placeholder={tab === 'service' ? 'Buscar servicio' : 'Nombre, SKU o código de barras (Enter agrega)'} value={q}
+              <Input className="pl-9" placeholder={tab === 'service' ? 'Buscar servicio' : 'Producto, SKU o código'} title={tab === 'product' ? 'Con el lector de código de barras, Enter lo agrega' : undefined} value={q}
                 onChange={(e) => setQ(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key !== 'Enter') return;
@@ -173,7 +182,7 @@ function Pos({ appointment }: { appointment: AppointmentDto | null }) {
                   setQ('');
                 }} />
             </label>
-            <div role="tablist" aria-label="Catálogo" className="inline-flex rounded-lg border border-slate-200 bg-white p-1">
+            <div role="tablist" aria-label="Catálogo" className="grid grid-flow-col rounded-lg border border-slate-200 bg-white p-1 sm:inline-flex">
               {(['service', 'product'] as const).filter((k) => k === 'service' || canSeeProducts).map((k) => (
                 <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
                   className={cn('rounded-md px-4 py-1.5 text-sm font-medium', tab === k ? 'bg-marca-700 text-white' : 'text-slate-600 hover:bg-slate-50')}>
@@ -184,29 +193,42 @@ function Pos({ appointment }: { appointment: AppointmentDto | null }) {
           </div>
           {tab === 'service' ? (
             !services.data ? <Skeleton className="h-64" /> : (
-              <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {svcList.map((s) => (
-                  <li key={s.id}>
-                    <button type="button" onClick={() => addService(s.id)} className="grid h-full w-full gap-1 rounded-2xl border border-slate-200/80 bg-white p-4 text-left transition hover:border-marca-300 hover:shadow-sm">
-                      <span className="font-medium text-slate-900">{s.name}</span>
-                      <span className="flex items-center gap-1 text-xs text-slate-500"><Clock className="size-3" aria-hidden />{s.durationMin} min</span>
-                      <span className="font-semibold text-marca-700 tabular-nums">{formatMoney(s.priceCents)}</span>
-                    </button>
-                  </li>
-                ))}
+              <ul className="grid gap-2 sm:grid-cols-3">
+                {svcList.map((s) => {
+                  const n = lines.filter((l) => l.serviceId === s.id).length;
+                  return (
+                    <li key={s.id}>
+                      <button type="button" onClick={() => addService(s.id)} className={catalogItem(n > 0)}>
+                        <span className="grid min-w-0 gap-0.5">
+                          <span className="font-medium text-slate-900">{s.name}</span>
+                          <span className="flex items-center gap-1 text-xs text-slate-500"><Clock className="size-3" aria-hidden />{s.durationMin} min</span>
+                        </span>
+                        <span className="flex items-center gap-2 sm:justify-between">
+                          <span className="font-semibold text-marca-700 tabular-nums">{formatMoney(s.priceCents)}</span>
+                          <InTicket n={n} />
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
             )
           ) : !products.data ? <Skeleton className="h-64" /> : (
-            <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <ul className="grid gap-2 sm:grid-cols-3">
               {prodList.map((p) => {
                 const inTicket = lines.find((l) => l.productId === p.id)?.quantity ?? 0;
                 const out = p.stock - inTicket <= 0;
                 return (
                   <li key={p.id}>
-                    <button type="button" disabled={out} onClick={() => addProduct(p.id)} className="grid h-full w-full gap-1 rounded-2xl border border-slate-200/80 bg-white p-4 text-left transition hover:border-marca-300 hover:shadow-sm disabled:cursor-not-allowed disabled:opacity-50">
-                      <span className="font-medium text-slate-900">{p.name}</span>
-                      <span className="text-xs text-slate-500">{p.stock <= 0 ? 'Agotado' : `Stock ${p.stock - inTicket}`}</span>
-                      <span className="font-semibold text-marca-700 tabular-nums">{formatMoney(p.priceCents)}</span>
+                    <button type="button" disabled={out} onClick={() => addProduct(p.id)} className={cn(catalogItem(inTicket > 0), 'disabled:cursor-not-allowed disabled:opacity-50')}>
+                      <span className="grid min-w-0 gap-0.5">
+                        <span className="font-medium text-slate-900">{p.name}</span>
+                        <span className="text-xs text-slate-500">{p.stock <= 0 ? 'Agotado' : `Stock ${p.stock - inTicket}`}</span>
+                      </span>
+                      <span className="flex items-center gap-2 sm:justify-between">
+                        <span className="font-semibold text-marca-700 tabular-nums">{formatMoney(p.priceCents)}</span>
+                        <InTicket n={inTicket} />
+                      </span>
                     </button>
                   </li>
                 );
@@ -216,7 +238,7 @@ function Pos({ appointment }: { appointment: AppointmentDto | null }) {
         </section>
 
         {/* Ticket */}
-        <section className="grid content-start gap-3 lg:sticky lg:top-4 lg:self-start" aria-label="Ticket">
+        <section id="ticket" className="grid scroll-mt-16 content-start gap-3 lg:sticky lg:top-4 lg:self-start" aria-label="Ticket">
           <div className="grid gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
             <CustomerField value={customer} onChange={setCustomer} locked={!!appointment?.customer} />
             {lines.length === 0 ? (
@@ -278,17 +300,50 @@ function Pos({ appointment }: { appointment: AppointmentDto | null }) {
               {(tipCents ?? 0) > 0 && <div className="flex justify-between text-slate-500"><dt>Propina</dt><dd className="tabular-nums">{formatMoney(tipCents!)}</dd></div>}
               <div className="flex justify-between text-lg font-semibold text-slate-900"><dt>Total</dt><dd className="tabular-nums">{formatMoney(Math.max(0, total))}</dd></div>
             </dl>
+            <div ref={watchPay} className="grid">
             <Button size="lg" className="h-12 text-base" disabled={invalid || !!cashClosed || !!appointment?.saleId} onClick={() => setDialog('pay')}>
               Cobrar {formatMoney(Math.max(0, total))}
             </Button>
+            </div>
           </div>
         </section>
       </div>
+
+      {/* Celular y tablet: el ticket queda abajo; esta barra muestra el total y lleva a él. */}
+      {lines.length > 0 && !payVisible && (
+        <div className="fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 px-3 pb-2 md:bottom-0 md:pl-[calc(16rem+0.75rem)] lg:hidden">
+          <a href="#ticket" className="flex items-center justify-between gap-3 rounded-2xl bg-noche px-4 py-3 text-white shadow-lg">
+            <span className="grid">
+              <span className="text-xs text-slate-300">{itemCount} {itemCount === 1 ? 'ítem' : 'ítems'} en el ticket</span>
+              <span className="text-lg font-semibold tabular-nums">{formatMoney(Math.max(0, total))}</span>
+            </span>
+            <span className="flex items-center gap-1 rounded-xl bg-white/10 px-3 py-2 text-sm font-medium">Ver ticket <ChevronDown className="size-4" aria-hidden /></span>
+          </a>
+        </div>
+      )}
 
       {dialog === 'open' && <OpenDialog onClose={() => setDialog(null)} />}
       {dialog === 'pay' && <PaymentDialog total={total} body={body} prepaid={prepaid} onClose={() => setDialog(null)} onPaid={(sale, change) => { setDialog(null); setDone({ sale, change }); }} />}
       {done && <SuccessDialog sale={done.sale} changeCents={done.change} fromAppointment={!!appointment} onNew={reset} />}
     </div>
+  );
+}
+
+/** Ítem del catálogo: fila compacta en el celular, tarjeta desde sm. Marcado si ya está en el ticket. */
+const catalogItem = (inTicket: boolean) =>
+  cn(
+    'flex h-full w-full items-center justify-between gap-3 rounded-xl border bg-white px-3 py-2.5 text-left transition hover:border-marca-300 hover:shadow-sm sm:grid sm:content-between sm:gap-1 sm:rounded-2xl sm:p-4',
+    inTicket ? 'border-marca-300 ring-1 ring-marca-200' : 'border-slate-200/80',
+  );
+
+/** Cuántos lleva en el ticket (con texto para lectores de pantalla). */
+function InTicket({ n }: { n: number }) {
+  if (!n) return <Plus className="size-4 shrink-0 text-slate-400" aria-hidden />;
+  return (
+    <span className="grid h-6 min-w-6 place-items-center rounded-full bg-marca-700 px-1.5 text-xs font-semibold text-white tabular-nums">
+      <span aria-hidden>{n}</span>
+      <span className="sr-only">{n} en el ticket</span>
+    </span>
   );
 }
 

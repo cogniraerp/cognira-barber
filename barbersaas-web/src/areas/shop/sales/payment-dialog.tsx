@@ -81,7 +81,7 @@ export function PaymentDialog({ total, body, prepaid, onClose, onPaid }: {
   return (
     <Dialog open onClose={onClose} title={`Cobrar ${formatMoney(total)}`} className="max-w-lg"
       footer={<><Button variant="ghost" onClick={onClose}>{t('app.cancel')}</Button><Button size="lg" loading={create.isPending} disabled={invalid} onClick={confirm}>Confirmar pago</Button></>}>
-      <div className="grid gap-4">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
         {err ? <Alert title={isApiError(err) && err.problem.cashClosed ? 'La caja está cerrada: ábrela para cobrar.' : isApiError(err) && err.problem.noGateway ? 'Conecta tu pasarela en Configuración → Pagos en línea para cobrar con link o QR.' : errorMessage(err, t)} /> : null}
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-4" role="group" aria-label="Método de pago">
           {methods.map((m) => {
@@ -89,7 +89,7 @@ export function PaymentDialog({ total, body, prepaid, onClose, onPaid }: {
             const active = lines.length === 1 && lines[0]!.method === m;
             return (
               <button key={m} type="button" onClick={() => pickMethod(m)} aria-pressed={active}
-                className={cn('grid place-items-center gap-1 rounded-xl border p-3 text-sm font-medium transition', active ? 'border-marca-700 bg-marca-50 text-marca-800 ring-1 ring-marca-700' : 'border-slate-200 bg-white text-slate-700 hover:border-marca-300')}>
+                className={cn('grid min-w-0 place-items-center gap-1 rounded-xl border px-1 py-3 text-xs font-medium transition sm:p-3 sm:text-sm', active ? 'border-marca-700 bg-marca-50 text-marca-800 ring-1 ring-marca-700' : 'border-slate-200 bg-white text-slate-700 hover:border-marca-300')}>
                 <M.icon className="size-5" aria-hidden />{M.label}
               </button>
             );
@@ -100,29 +100,29 @@ export function PaymentDialog({ total, body, prepaid, onClose, onPaid }: {
           {lines.map((l, i) => {
             const M = METHOD[l.method];
             return (
-              <div key={i} className="flex items-center gap-2">
+              <div key={i} className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
                 {lines.length > 1 && !l.chargeId ? (
                   // Pago mixto: cada línea elige su método (p. ej. efectivo + link/QR).
-                  <Select aria-label={`Método del pago ${i + 1}`} className="h-10 w-36 shrink-0" value={l.method}
+                  <Select aria-label={`Método del pago ${i + 1}`} className="h-10 min-w-0 flex-1 sm:w-36 sm:flex-none" value={l.method}
                     onChange={(e) => set(i, { method: e.target.value as Method, reference: '' })}>
                     {methods.map((m) => <option key={m} value={m}>{METHOD[m].label}</option>)}
                   </Select>
                 ) : (
-                  <span className="flex w-36 shrink-0 items-center gap-1.5 text-sm font-medium text-slate-700"><M.icon className="size-4 text-slate-400" aria-hidden />{M.label}</span>
+                  <span className="flex min-w-0 flex-1 items-center gap-1.5 text-sm font-medium text-slate-700 sm:w-36 sm:flex-none"><M.icon className="size-4 text-slate-400" aria-hidden />{M.label}</span>
                 )}
-                <Input aria-label={`Monto en ${M.label}`} inputMode="decimal" className="h-10 w-28 text-right tabular-nums" value={l.amount} readOnly={!!l.chargeId} onChange={(e) => set(i, { amount: e.target.value })} />
+                <Input aria-label={`Monto en ${M.label}`} inputMode="decimal" className="h-10 w-28 shrink-0 text-right tabular-nums" value={l.amount} readOnly={!!l.chargeId} onChange={(e) => set(i, { amount: e.target.value })} />
                 {l.method === 'online' ? (
                   l.chargeId ? (
-                    <span className="flex min-w-0 flex-1 items-center gap-1 text-sm font-medium text-emerald-700"><CircleCheck className="size-4 shrink-0" aria-hidden /><span className="truncate">Pagado{l.reference ? ` · ${l.reference}` : ''}</span></span>
+                    <span className="order-last flex min-w-0 basis-full items-center gap-1 text-sm font-medium text-emerald-700 sm:order-none sm:basis-0 sm:flex-1"><CircleCheck className="size-4 shrink-0" aria-hidden /><span className="truncate">Pagado{l.reference ? ` · ${l.reference}` : ''}</span></span>
                   ) : (
-                    <Button size="sm" variant="outline" className="flex-1" loading={createCharge.isPending} disabled={!amounts[i]} onClick={() => startCharge(i)}><QrCode aria-hidden /> Generar link / QR</Button>
+                    <Button size="sm" variant="outline" className="order-last basis-full sm:order-none sm:basis-0 sm:flex-1" loading={createCharge.isPending} disabled={!amounts[i]} onClick={() => startCharge(i)}><QrCode aria-hidden /> Generar link / QR</Button>
                   )
-                ) : l.method !== 'cash' && <Input aria-label={`Referencia de ${M.label}`} placeholder="Nº operación" maxLength={60} className="h-10 min-w-0 flex-1" value={l.reference} onChange={(e) => set(i, { reference: e.target.value })} />}
-                {lines.length > 1 && !l.chargeId && <Button variant="ghost" size="icon" className="ml-auto size-9 text-slate-400 hover:text-red-600" aria-label={`Quitar pago en ${M.label}`} onClick={() => setLines(lines.filter((_, k) => k !== i))}><Trash2 aria-hidden /></Button>}
+                ) : l.method !== 'cash' && <Input aria-label={`Referencia de ${M.label}`} placeholder="Nº operación" maxLength={60} className="order-last h-10 min-w-0 basis-full sm:order-none sm:basis-0 sm:flex-1" value={l.reference} onChange={(e) => set(i, { reference: e.target.value })} />}
+                {lines.length > 1 && !l.chargeId && <Button variant="ghost" size="icon" className="ml-auto size-9 shrink-0 text-slate-400 hover:text-red-600" aria-label={`Quitar pago en ${M.label}`} onClick={() => setLines(lines.filter((_, k) => k !== i))}><Trash2 aria-hidden /></Button>}
               </div>
             );
           })}
-          <div className="flex items-center justify-between text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
             <Button variant="link" className="h-auto px-0" disabled={remaining <= 0 && lines.length > 1}
               onClick={() => {
                 // Dividir: la primera línea queda en la mitad y el resto va a Yape (editable).
