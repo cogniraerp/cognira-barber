@@ -104,6 +104,10 @@ function Pos({ appointment }: { appointment: AppointmentDto | null }) {
     setLines([...lines, { key: crypto.randomUUID(), kind: 'product', productId: id, name: p.name, staffId: ownStaff, quantity: 1, unitPriceCents: p.priceCents, max: p.stock }]);
   };
   const update = (key: string, patch: Partial<Line>) => setLines(lines.map((l) => (l.key === key ? { ...l, ...patch } : l)));
+  /** Servicios sin barbero: no suman comisiones. Se asignan todos de una vez. */
+  const unassigned = lines.filter((l) => l.kind === 'service' && !l.staffId).length;
+  const assignAll = (staffId: string) =>
+    setLines(lines.map((l) => (l.kind === 'service' && !l.staffId ? { ...l, staffId, ...(l.serviceId && !appointment ? { unitPriceCents: servicePrice(l.serviceId, staffId) } : {}) } : l)));
 
   const needle = q.trim().toLowerCase();
   const svcList = (services.data ?? []).filter((s) => s.isActive && (!needle || s.name.toLowerCase().includes(needle)));
@@ -247,6 +251,18 @@ function Pos({ appointment }: { appointment: AppointmentDto | null }) {
               </p>
             ) : (
               <ul className="divide-y divide-slate-100">
+                {unassigned > 0 && activeStaff.length > 0 && (
+                  <li className="grid gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+                    <span className="flex items-start gap-2">
+                      <UserRound className="mt-0.5 size-4 shrink-0" aria-hidden />
+                      {unassigned === 1 ? '1 servicio sin barbero' : `${unassigned} servicios sin barbero`}: elige quién atendió para que sume a sus comisiones.
+                    </span>
+                    <Select aria-label="Asignar barbero a todos los servicios" className="h-9 bg-white text-sm" value="" onChange={(e) => e.target.value && assignAll(e.target.value)}>
+                      <option value="">{unassigned === 1 ? 'Asignar barbero…' : 'Asignar a todos…'}</option>
+                      {activeStaff.map((st) => <option key={st.id} value={st.id}>{st.displayName}</option>)}
+                    </Select>
+                  </li>
+                )}
                 {lines.map((l) => (
                   <li key={l.key} className="grid gap-2 py-3">
                     <div className="flex items-start justify-between gap-2">
@@ -273,7 +289,6 @@ function Pos({ appointment }: { appointment: AppointmentDto | null }) {
                         </span>
                       )}
                     </div>
-                    {l.kind === 'service' && !l.staffId && <p className="text-xs text-amber-700">Elige quién atendió: sin barbero no suma a sus comisiones.</p>}
                   </li>
                 ))}
               </ul>
