@@ -18,7 +18,7 @@ export function SettingsLayout() {
   // /configuracion sola (o una sección sin permiso) → la primera permitida.
   if (!current) return items[0] ? <Navigate to={items[0].to} replace /> : null;
   return (
-    <div className="mx-auto grid max-w-5xl gap-4 p-4 sm:p-6 lg:p-8">
+    <div className="mx-auto grid max-w-5xl grid-cols-[minmax(0,1fr)] gap-4 p-4 sm:p-6 lg:p-8">
       <PageHeader
         before={
           <p className="mb-1 flex items-center gap-1 text-sm text-slate-500">

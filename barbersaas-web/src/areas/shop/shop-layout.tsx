@@ -17,7 +17,7 @@ import {
   Store,
   UserRound,
   Users,
-  Wallet, ChartColumn } from 'lucide-react';
+  Wallet, ChartColumn, Menu, X } from 'lucide-react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router';
@@ -158,6 +158,8 @@ function ShopShell({ slug }: { slug: string }) {
   const location = useLocation();
   const user = useAuth((st) => st.user);
   const branding = useProfileControllerGetBranding({ query: { enabled: ctx.isSuccess } });
+  /** Menú completo en el celular (la barra inferior solo tiene los accesos principales). */
+  const [menuOpen, setMenuOpen] = useState(false);
 
 
   if (ctx.isPending)
@@ -191,15 +193,18 @@ function ShopShell({ slug }: { slug: string }) {
     ...sec,
     items: sec.items.filter((n) => (n.children ? childrenOf(n).length > 0 : allowed(n))),
   })).filter((sec) => sec.items.length > 0);
-  // Barra inferior (móvil): las primeras 5 entradas directas.
+  // Barra inferior (móvil): las primeras 4 entradas directas + "Más" (abre el menú completo).
   const items = sections.flatMap((sec) => sec.items).filter((n) => !n.children);
   const logo = branding.data?.logoUrl;
+
   const suspended = c.barbershop.status === 'suspended';
   const onBilling = location.pathname.startsWith(`/s/${slug}/configuracion/suscripcion`);
   const isActive = (to: string, end?: boolean) => {
     const base = `/s/${slug}${to ? `/${to}` : ''}`;
     return end ? location.pathname === base || location.pathname === `${base}/` : location.pathname.startsWith(base);
   };
+  // "Más" se marca cuando la página actual no está en la barra inferior.
+  const moreActive = !items.slice(0, 4).some((n) => isActive(n.to, n.end));
 
   return (
     <ShopCtx.Provider value={c}>
@@ -208,14 +213,33 @@ function ShopShell({ slug }: { slug: string }) {
           Saltar al contenido
         </a>
         {/* Barra lateral navy (escritorio) — línea Cognira */}
-        <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col bg-noche text-slate-300 md:flex">
-          <Link to="/cuenta" className="flex h-16 shrink-0 items-center gap-3 px-4" title={t('account.title')}>
-            <BrandMark light={false} />
-            <span className="grid min-w-0">
-              <Wordmark tone="light" className="text-sm" />
-              <span className="truncate text-xs text-slate-400">{c.barbershop.name}</span>
-            </span>
-          </Link>
+        {menuOpen && <div className="fixed inset-0 z-30 bg-noche/50 md:hidden" onClick={() => setMenuOpen(false)} aria-hidden />}
+        <aside
+          id="menu-principal"
+          className={cn(
+            'fixed inset-y-0 left-0 z-40 w-72 max-w-[85vw] flex-col bg-noche text-slate-300 shadow-2xl md:z-30 md:flex md:w-64 md:shadow-none',
+            menuOpen ? 'flex' : 'hidden',
+          )}
+          // En el celular, elegir una opción cierra el menú.
+          onClick={(e) => {
+            if ((e.target as HTMLElement).closest('a')) setMenuOpen(false);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setMenuOpen(false);
+          }}
+        >
+          <div className="flex h-16 shrink-0 items-center gap-2 pr-2">
+            <Link to="/cuenta" className="flex min-w-0 flex-1 items-center gap-3 px-4" title={t('account.title')}>
+              <BrandMark light={false} />
+              <span className="grid min-w-0">
+                <Wordmark tone="light" className="text-sm" />
+                <span className="truncate text-xs text-slate-400">{c.barbershop.name}</span>
+              </span>
+            </Link>
+            <button type="button" onClick={() => setMenuOpen(false)} className="grid size-10 place-items-center rounded-lg text-slate-300 hover:bg-white/5 md:hidden" aria-label="Cerrar menú">
+              <X className="size-5" aria-hidden />
+            </button>
+          </div>
           <nav aria-label="Principal" className="flex-1 space-y-0.5 overflow-y-auto px-3 pt-2 pb-4">
             {sections.map((sec, si) => (
               <NavSection key={sec.id} id={sec.id} title={sec.title} first={si === 0} hasActive={sec.items.some((n) => isActive(n.to, n.end))}>
@@ -286,7 +310,7 @@ function ShopShell({ slug }: { slug: string }) {
 
         {/* Navegación inferior (móvil) */}
         <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-20 grid grid-flow-col border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
-          {items.slice(0, 5).map((n) => {
+          {items.slice(0, 4).map((n) => {
             const active = isActive(n.to, n.end);
             return (
               <NavLink key={n.to} to={n.to} end={n.end}
@@ -297,6 +321,12 @@ function ShopShell({ slug }: { slug: string }) {
               </NavLink>
             );
           })}
+          <button type="button" onClick={() => setMenuOpen(true)} aria-expanded={menuOpen} aria-controls="menu-principal"
+            className={cn('relative grid justify-items-center gap-0.5 px-1 py-2 text-[11px]', moreActive ? 'font-medium text-marca-700' : 'text-slate-500')}>
+            {moreActive && <span className="absolute inset-x-5 top-0 h-0.5 rounded-full bg-marca-700" aria-hidden />}
+            <Menu className="size-5" aria-hidden />
+            <span>Más</span>
+          </button>
         </nav>
       </div>
     </ShopCtx.Provider>

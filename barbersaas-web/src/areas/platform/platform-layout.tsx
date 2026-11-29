@@ -31,13 +31,19 @@ export function PlatformLayout() {
   return (
     <div className="min-h-dvh bg-slate-50">
       <aside className="z-30 flex flex-col bg-noche text-slate-300 md:fixed md:inset-y-0 md:left-0 md:w-64">
-        <Link to="/platform" className="flex h-16 shrink-0 items-center gap-3 px-4">
-          <BrandMark />
-          <span className="grid min-w-0">
-            <Wordmark tone="light" className="text-sm" />
-            <span className="truncate text-xs text-amber-200/90">Plataforma · {t(`roles.${user.platformRole}`)}</span>
-          </span>
-        </Link>
+        <div className="flex h-16 shrink-0 items-center gap-2 pr-3">
+          <Link to="/platform" className="flex min-w-0 flex-1 items-center gap-3 px-4">
+            <BrandMark />
+            <span className="grid min-w-0">
+              <Wordmark tone="light" className="text-sm" />
+              <span className="truncate text-xs text-amber-200/90">Plataforma · {t(`roles.${user.platformRole}`)}</span>
+            </span>
+          </Link>
+          {/* En el celular no se ve el pie de la barra: la salida va arriba. */}
+          <Button variant="ghost" size="sm" className="text-slate-300 hover:bg-white/5 hover:text-white md:hidden" onClick={() => void logout()}>
+            <LogOut aria-hidden /> {t('app.logout')}
+          </Button>
+        </div>
         <nav aria-label="Plataforma" className="flex gap-1 overflow-x-auto px-3 pb-3 md:flex-1 md:flex-col md:gap-0.5 md:pt-2">
           {items.map((n) => (
             <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => cn(sideItem(isActive), 'shrink-0')}>

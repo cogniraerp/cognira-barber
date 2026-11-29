@@ -28,7 +28,7 @@ export function HoursSettings() {
   const tab: HoursTab = HOURS_TABS.some((t) => t.id === raw) ? (raw as HoursTab) : 'semana';
   const go = (id: HoursTab) => setSp(id === 'semana' ? {} : { seccion: id }, { replace: true });
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
       <Tabs items={[...HOURS_TABS]} value={tab} onChange={go} label="Horarios" idBase={idBase} />
       <TabPanel idBase={idBase} id={tab}>
         {tab === 'semana' && <HoursForm />}

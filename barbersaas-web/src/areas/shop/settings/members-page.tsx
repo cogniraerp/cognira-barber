@@ -40,7 +40,7 @@ export function MembersPage() {
   const list = useMembersControllerList({ query: {} });
   const counts = (list.data ?? []).reduce<Record<string, number>>((acc, m) => ({ ...acc, [m.role]: (acc[m.role] ?? 0) + 1 }), {});
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
       <Tabs
         idBase="equipo"
         label="Usuarios y permisos"
@@ -117,7 +117,7 @@ function Users({ list }: { list: Member[] | undefined }) {
     );
 
   return (
-    <div className="grid gap-3">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-slate-500">Quién entra al panel y con qué rol. El rol define qué puede hacer (pestaña "Roles y permisos").</p>
         <Button onClick={() => setInviting(true)}><Mail aria-hidden /> Invitar usuario</Button>
@@ -126,10 +126,10 @@ function Users({ list }: { list: Member[] | undefined }) {
         <Skeleton className="h-48" />
       ) : (
         <>
-          <ul className="grid gap-2 md:hidden">
+          <ul className="grid grid-cols-[minmax(0,1fr)] gap-2 md:hidden">
             {list.map((m) => (
               <li key={m.id}>
-                <MobileCard className="grid gap-3">
+                <MobileCard className="grid grid-cols-[minmax(0,1fr)] gap-3">
                   <span className="flex items-center gap-3">
                     <Initials name={m.fullName ?? m.email ?? '?'} />
                     <span className="grid min-w-0 flex-1">
