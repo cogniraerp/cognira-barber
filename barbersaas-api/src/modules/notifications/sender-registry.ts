@@ -111,6 +111,11 @@ export class SenderRegistry {
     return new ConsoleSender('email');
   }
 
+  /** Los avisos al equipo salen desde el número de Cognira cuando es WhatsApp por QR (Evolution). */
+  teamViaPlatform(): boolean {
+    return this.env.WHATSAPP_PLATFORM_PROVIDER === 'evolution' && !!this.env.EVOLUTION_URL;
+  }
+
   /** ¿Las barberías pueden usar el número de Cognira para escribir a sus clientes? (no con Evolution) */
   platformAvailableForShops(): boolean {
     return this.env.WHATSAPP_PLATFORM_PROVIDER !== 'evolution';

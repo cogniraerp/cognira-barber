@@ -607,6 +607,13 @@ Email: Resend (`RESEND_API_KEY`); sin clave, en local se imprime en consola. El 
 - **Envío:** si la instancia no está `open`, el mensaje queda como envío manual (`wa.me`). Entre envíos de un mismo número hay al menos 2,5 s.
 - **Pruebas:** `evolution.spec.ts` (Evolution simulado) y `test/e2e/whatsapp-evolution.e2e.spec.ts`.
 
+## Avisos al equipo
+
+Cita nueva (online o desde la agenda), reprogramada o cancelada → `staff_new_booking`, `staff_rescheduled`, `staff_canceled` (`recipient_kind = staff`).
+- Destinatarios: el barbero de la cita y/o dueño y administradores (`settings.notifications.team`); nunca quien hizo el cambio (`RequestContext.userId`).
+- Teléfono: `users.phone`, que `PATCH /v1/me` guarda normalizado (+51…).
+- Con `WHATSAPP_PLATFORM_PROVIDER=evolution`, el WhatsApp sale por la instancia de Cognira (`provider = 'cognira'`): sin el ritmo anti-bloqueo ni el cupo del número de la barbería.
+
 ## Verificación en dos pasos (2FA)
 
 TOTP (RFC 6238, apps como Google Authenticator) para cualquier cuenta; la web la ofrece en **Plataforma → Seguridad**.

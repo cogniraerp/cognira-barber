@@ -156,6 +156,8 @@ enum MessageEvent {
   canceled
   rescheduled
   staff_new_booking
+  staff_rescheduled
+  staff_canceled
 
   @@map("message_event")
 }

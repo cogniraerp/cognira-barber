@@ -217,6 +217,21 @@ export const NotificationSettingsSchema = z.object({
       canceled: { whatsapp: true, email: true },
       staff_new_booking: { whatsapp: false, email: true },
     }),
+  /**
+   * Avisos al equipo: cita nueva, reprogramada o cancelada. Con WhatsApp por QR salen desde el
+   * número de Cognira (así suenan en el teléfono del dueño aunque sea el número de la barbería).
+   * Nunca se avisa a quien hizo el cambio.
+   */
+  team: z
+    .object({
+      /** Al barbero de la cita. */
+      barber: z.boolean().default(true),
+      /** Al dueño y a los administradores. */
+      admins: z.boolean().default(true),
+      whatsapp: z.boolean().default(true),
+      email: z.boolean().default(false),
+    })
+    .default({ barber: true, admins: true, whatsapp: true, email: false }),
   /** Horas antes de la cita en que se envía el recordatorio (24 h, 2 h o ambos…). */
   reminderHours: z
     .array(

@@ -21,6 +21,7 @@ import {
   useShopNotificationsControllerUsage,
   useShopNotificationsControllerVerify,
 } from '@/api/generated/endpoints';
+import { MyWhatsApp } from '@/components/account/my-whatsapp';
 import { QrLink } from '@/components/whatsapp/qr-link';
 import type { NotificationSettingsDto, WhatsAppConfigDto } from '@/api/generated/model';
 import { Button } from '@/components/ui/button';
@@ -38,8 +39,11 @@ import { failed, saved, useRefreshShop } from './shared-utils';
 
 const EVENT_LABELS: Record<string, string> = {
   booking_requested: 'Solicitud recibida (aprobación manual)', booking_confirmed: 'Reserva confirmada', reminder: 'Recordatorio',
-  rescheduled: 'Reprogramación', canceled: 'Cancelación', staff_new_booking: 'Aviso al barbero de nueva reserva',
+  rescheduled: 'Reprogramación', canceled: 'Cancelación',
+  staff_new_booking: 'Equipo: cita nueva', staff_rescheduled: 'Equipo: cita reprogramada', staff_canceled: 'Equipo: cita cancelada',
 };
+/** Mensajes al cliente (la tabla); los del equipo se configuran en "Avisos al equipo". */
+const CUSTOMER_EVENTS = ['booking_requested', 'booking_confirmed', 'reminder', 'rescheduled', 'canceled'];
 
 export function WhatsAppPage() {
   const [tab, setTab] = useState<'conexion' | 'mensajes' | 'plantillas' | 'registro'>('conexion');
@@ -190,6 +194,7 @@ function NotificationSettingsEditor({ initial }: { initial: NotificationSettings
   if (!f.events) return <Skeleton className="h-64" />;
   const events = f.events as Record<string, { whatsapp: boolean; email: boolean }>;
   const hours = (f.reminderHours ?? [24]) as number[];
+  const team: Team = { barber: true, admins: true, whatsapp: true, email: false, ...f.team };
   const toggleHour = (h: number) => setF({ ...f, reminderHours: (hours.includes(h) ? hours.filter((x) => x !== h) : [...hours, h].sort((a, b) => b - a).slice(0, 3)) as NotificationSettingsDto['reminderHours'] });
   return (
     <Section title="Qué mensajes se envían" description="Los walk-in (clientes sin reserva) no reciben mensajes.">
@@ -197,7 +202,7 @@ function NotificationSettingsEditor({ initial }: { initial: NotificationSettings
         <table className="w-full text-sm">
           <thead><tr><th scope="col" className="border-b p-2 text-left font-medium">Mensaje</th><th scope="col" className="border-b p-2 font-medium">WhatsApp</th><th scope="col" className="border-b p-2 font-medium">Email</th></tr></thead>
           <tbody>
-            {Object.keys(EVENT_LABELS).map((ev) => (
+            {CUSTOMER_EVENTS.map((ev) => (
               <tr key={ev}>
                 <th scope="row" className="border-b p-2 text-left font-normal">{EVENT_LABELS[ev]}</th>
                 {(['whatsapp', 'email'] as const).map((ch) => (
@@ -216,8 +221,32 @@ function NotificationSettingsEditor({ initial }: { initial: NotificationSettings
           {[48, 24, 12, 6, 3, 2, 1].map((h) => <Checkbox key={h} label={h >= 24 ? `${h / 24} día${h > 24 ? 's' : ''} antes` : `${h} h antes`} checked={hours.includes(h)} onChange={() => toggleHour(h)} />)}
         </div>
       </fieldset>
+      <TeamAlerts value={team} onChange={(v) => setF({ ...f, team: v })} />
       <div className="flex justify-end"><Button loading={save.isPending} onClick={() => save.mutate({ data: f })}>Guardar</Button></div>
     </Section>
+  );
+}
+
+type Team = { barber: boolean; admins: boolean; whatsapp: boolean; email: boolean };
+
+/** Avisos al equipo: a quién y por dónde. Nunca se avisa a quien hizo el cambio. */
+function TeamAlerts({ value, onChange }: { value: Team; onChange: (v: Team) => void }) {
+  const set = (k: keyof Team) => (e: { target: { checked: boolean } }) => onChange({ ...value, [k]: e.target.checked });
+  return (
+    <fieldset className="grid gap-3 rounded-xl border border-slate-200 p-4">
+      <legend className="px-1 text-sm font-medium">Avisos al equipo</legend>
+      <p className="text-sm text-slate-500">
+        Cuando se agenda, se reprograma o se cancela una cita. El WhatsApp sale desde el número de Cognira, así suena aunque el dueño use el número de la barbería. A quien hizo el cambio no se le avisa.
+      </p>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <Checkbox label="Al barbero de la cita" checked={value.barber} onChange={set('barber')} />
+        <Checkbox label="Al dueño y administradores" checked={value.admins} onChange={set('admins')} />
+        <Checkbox label="Por WhatsApp" checked={value.whatsapp} onChange={set('whatsapp')} />
+        <Checkbox label="Por correo" checked={value.email} onChange={set('email')} />
+      </div>
+      <p className="text-xs text-slate-500">Cada persona pone su número abajo, en «Mi WhatsApp para avisos» (o en Mi cuenta).</p>
+      <MyWhatsApp />
+    </fieldset>
   );
 }
 

@@ -13,6 +13,10 @@ export const TEMPLATE_VARIABLES = [
   'link_cancelar',
   'link_reprogramar',
   'total',
+  /** Para los avisos al equipo: nombre completo y teléfono del cliente, y la agenda de ese día. */
+  'cliente_completo',
+  'telefono_cliente',
+  'link_agenda',
 ] as const;
 export type TemplateVariable = (typeof TEMPLATE_VARIABLES)[number];
 export type TemplateVars = Record<TemplateVariable, string>;
@@ -93,10 +97,30 @@ export const DEFAULT_TEMPLATES: Record<
     },
   },
   staff_new_booking: {
-    whatsapp: { body: '📅 Nueva cita: {{cliente}} — {{servicio}} el {{fecha}} a las {{hora}}.' },
+    whatsapp: {
+      body: '📅 *Nueva cita* en {{barberia}}\n👤 {{cliente_completo}} {{telefono_cliente}}\n✂️ {{servicio}} con {{barbero}}\n🗓️ {{fecha}}, {{hora}}\n\nVer agenda: {{link_agenda}}',
+    },
     email: {
-      subject: 'Nueva cita: {{fecha}} {{hora}} — {{cliente}}',
-      body: 'Tienes una nueva cita:\n\nCliente: {{cliente}}\nServicio: {{servicio}}\nFecha: {{fecha}} a las {{hora}}\nSede: {{sede}}',
+      subject: 'Nueva cita: {{fecha}} {{hora}} — {{cliente_completo}}',
+      body: 'Nueva cita en {{barberia}}:\n\nCliente: {{cliente_completo}} {{telefono_cliente}}\nServicio: {{servicio}} con {{barbero}}\nFecha: {{fecha}} a las {{hora}}\nSede: {{sede}}\n\nVer agenda: {{link_agenda}}',
+    },
+  },
+  staff_rescheduled: {
+    whatsapp: {
+      body: '🔁 *Cita reprogramada* en {{barberia}}\n👤 {{cliente_completo}}\n✂️ {{servicio}} con {{barbero}}\n🗓️ Ahora: {{fecha}}, {{hora}}\n\nVer agenda: {{link_agenda}}',
+    },
+    email: {
+      subject: 'Cita reprogramada: {{fecha}} {{hora}} — {{cliente_completo}}',
+      body: 'Se reprogramó una cita en {{barberia}}:\n\nCliente: {{cliente_completo}}\nServicio: {{servicio}} con {{barbero}}\nNueva fecha: {{fecha}} a las {{hora}}\n\nVer agenda: {{link_agenda}}',
+    },
+  },
+  staff_canceled: {
+    whatsapp: {
+      body: '❌ *Cita cancelada* en {{barberia}}\n👤 {{cliente_completo}}\n✂️ {{servicio}} con {{barbero}}\n🗓️ Era: {{fecha}}, {{hora}}\n\nEse horario quedó libre.',
+    },
+    email: {
+      subject: 'Cita cancelada: {{fecha}} {{hora}} — {{cliente_completo}}',
+      body: 'Se canceló una cita en {{barberia}}:\n\nCliente: {{cliente_completo}}\nServicio: {{servicio}} con {{barbero}}\nEra: {{fecha}} a las {{hora}}\n\nEse horario quedó libre.',
     },
   },
 };

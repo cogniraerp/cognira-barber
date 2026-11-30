@@ -441,7 +441,9 @@
                 "reminder",
                 "rescheduled",
                 "canceled",
-                "staff_new_booking"
+                "staff_new_booking",
+                "staff_rescheduled",
+                "staff_canceled"
               ]
             }
           },
@@ -507,7 +509,9 @@
                 "reminder",
                 "rescheduled",
                 "canceled",
-                "staff_new_booking"
+                "staff_new_booking",
+                "staff_rescheduled",
+                "staff_canceled"
               ]
             }
           },
@@ -9789,7 +9793,9 @@
                     "reminder",
                     "rescheduled",
                     "canceled",
-                    "staff_new_booking"
+                    "staff_new_booking",
+                    "staff_rescheduled",
+                    "staff_canceled"
                   ]
                 },
                 "channel": {
@@ -9875,7 +9881,9 @@
               "reminder",
               "rescheduled",
               "canceled",
-              "staff_new_booking"
+              "staff_new_booking",
+              "staff_rescheduled",
+              "staff_canceled"
             ]
           },
           "channel": {
@@ -9935,7 +9943,9 @@
               "reminder",
               "rescheduled",
               "canceled",
-              "staff_new_booking"
+              "staff_new_booking",
+              "staff_rescheduled",
+              "staff_canceled"
             ]
           },
           "channel": {
@@ -10152,6 +10162,40 @@
             ],
             "additionalProperties": false
           },
+          "team": {
+            "type": "object",
+            "default": {
+              "barber": true,
+              "admins": true,
+              "whatsapp": true,
+              "email": false
+            },
+            "properties": {
+              "barber": {
+                "default": true,
+                "type": "boolean"
+              },
+              "admins": {
+                "default": true,
+                "type": "boolean"
+              },
+              "whatsapp": {
+                "default": true,
+                "type": "boolean"
+              },
+              "email": {
+                "default": false,
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "barber",
+              "admins",
+              "whatsapp",
+              "email"
+            ],
+            "additionalProperties": false
+          },
           "reminderHours": {
             "type": "array",
             "default": [
@@ -10208,6 +10252,7 @@
         },
         "required": [
           "events",
+          "team",
           "reminderHours"
         ],
         "additionalProperties": false
@@ -10348,6 +10393,33 @@
               }
             }
           },
+          "team": {
+            "default": {
+              "barber": true,
+              "admins": true,
+              "whatsapp": true,
+              "email": false
+            },
+            "type": "object",
+            "properties": {
+              "barber": {
+                "default": true,
+                "type": "boolean"
+              },
+              "admins": {
+                "default": true,
+                "type": "boolean"
+              },
+              "whatsapp": {
+                "default": true,
+                "type": "boolean"
+              },
+              "email": {
+                "default": false,
+                "type": "boolean"
+              }
+            }
+          },
           "reminderHours": {
             "default": [
               24
@@ -10424,7 +10496,9 @@
                     "reminder",
                     "rescheduled",
                     "canceled",
-                    "staff_new_booking"
+                    "staff_new_booking",
+                    "staff_rescheduled",
+                    "staff_canceled"
                   ]
                 },
                 "channel": {
@@ -10568,7 +10642,9 @@
               "reminder",
               "rescheduled",
               "canceled",
-              "staff_new_booking"
+              "staff_new_booking",
+              "staff_rescheduled",
+              "staff_canceled"
             ]
           },
           "channel": {

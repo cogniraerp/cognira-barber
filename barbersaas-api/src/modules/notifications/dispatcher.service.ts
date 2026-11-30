@@ -92,6 +92,7 @@ export class DispatcherService {
           channel: true,
           to: true,
           attempts: true,
+          recipientKind: true,
         },
       }),
     );
@@ -104,7 +105,8 @@ export class DispatcherService {
         await this.finish(id, { status: 'failed', error: prepared.skip });
         return 'failed';
       }
-      if (prepared.sender.name === 'evolution')
+      // El ritmo anti-bloqueo es del número de la barbería; el de Cognira lleva su propia pausa.
+      if (prepared.sender.name === 'evolution' && !prepared.viaPlatform)
         await this.pace(log.barbershopId, prepared.linkedAt ?? null, now);
       const r = await prepared.sender.send(prepared.message);
       await this.prisma.run({ kind: 'system', barbershopId: log.barbershopId }, async (tx) => {
@@ -114,14 +116,14 @@ export class DispatcherService {
             status: r.status,
             providerMessageId: r.providerMessageId,
             actionUrl: r.actionUrl ?? null,
-            provider: prepared.sender.name,
+            provider: prepared.viaPlatform ? 'cognira' : prepared.sender.name,
             body: prepared.message.body,
             sentAt: r.status === 'sent' ? now : null,
             lockedAt: null,
             error: null,
           },
         });
-        if (log.channel === 'whatsapp' && r.status === 'sent')
+        if (log.channel === 'whatsapp' && r.status === 'sent' && !prepared.viaPlatform)
           await this.plans
             .consume(tx, log.barbershopId, 'whatsappPerMonth', 1, now)
             .catch(() => undefined);
@@ -219,6 +221,7 @@ export class DispatcherService {
       event: MessageEvent;
       channel: MessageChannel;
       to: string;
+      recipientKind?: string;
     },
     now: Date,
   ): Promise<
@@ -227,6 +230,8 @@ export class DispatcherService {
         sender: ReturnType<SenderRegistry['email']>;
         message: OutgoingMessage;
         linkedAt?: Date | null;
+        /** Aviso al equipo enviado desde el número de Cognira. */
+        viaPlatform?: boolean;
       }
   > {
     if (!log.appointmentId) return { skip: 'Mensaje sin cita asociada' };
@@ -238,8 +243,8 @@ export class DispatcherService {
         startAt: true,
         totalCents: true,
         currency: true,
-        customer: { select: { fullName: true } },
-        staff: { select: { displayName: true } },
+        customer: { select: { fullName: true, phoneE164: true } },
+        staff: { select: { id: true, displayName: true } },
         location: { select: { name: true, address: true, timezone: true } },
         items: { select: { nameSnapshot: true }, orderBy: { sortOrder: 'asc' } },
         barbershop: {
@@ -291,6 +296,9 @@ export class DispatcherService {
       total: new Intl.NumberFormat(locale, { style: 'currency', currency: a.currency }).format(
         a.totalCents / 100,
       ),
+      cliente_completo: a.customer?.fullName ?? 'Cliente sin registrar',
+      telefono_cliente: a.customer?.phoneE164 ? `(${a.customer.phoneE164})` : '',
+      link_agenda: `${this.env.WEB_URL.replace(/\/$/, '')}/s/${shop.slug}/agenda?d=${new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(a.startAt)}`,
     };
 
     const custom = await tx.messageTemplate.findFirst({
@@ -313,6 +321,11 @@ export class DispatcherService {
     };
 
     if (log.channel === 'email') return { sender: this.senders.email(), message };
+
+    // Avisos al equipo: desde el número de Cognira (no gastan el cupo de WhatsApp de la barbería y,
+    // si el dueño usa el número de la barbería, igual le suena: no es un "mensaje a mí mismo").
+    if (log.recipientKind === 'staff' && this.senders.teamViaPlatform())
+      return { sender: this.senders.platform(), message, viaPlatform: true };
 
     const { limits } = await this.plans.entitlements(log.barbershopId);
     if (limits.whatsappPerMonth !== null) {

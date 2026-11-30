@@ -5,6 +5,8 @@ import { ZodResponse } from 'nestjs-zod';
 import { CurrentUser } from '../../common/auth/decorators';
 import type { AuthUser } from '../../common/auth/auth.types';
 import { PrismaService } from '../../infra/prisma/prisma.service';
+import { normalizePhone } from '../appointments/phone';
+import { badRequest } from '../shop/shop-helpers';
 import { AccountRecoveryService } from '../auth/account-recovery.service';
 import {
   RecoveryCodesDto,
@@ -117,8 +119,15 @@ export class MeController {
   @Patch()
   @ZodResponse({ type: MeDto })
   update(@CurrentUser() user: AuthUser, @Body() dto: UpdateMeDto) {
+    // El teléfono se guarda en formato internacional: así le llegan los avisos por WhatsApp.
+    let phone = dto.phone;
+    if (phone) {
+      phone = normalizePhone(phone);
+      if (!phone) throw badRequest('phone', 'Número de celular inválido (ej. 987 654 321)');
+    }
+    const data = dto.phone === undefined ? dto : { ...dto, phone: phone || null };
     return this.prisma.run({ kind: 'user', userId: user.userId }, (tx) =>
-      tx.user.update({ where: { id: user.userId }, data: dto, select: meSelect }),
+      tx.user.update({ where: { id: user.userId }, data, select: meSelect }),
     );
   }
 

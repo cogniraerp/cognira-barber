@@ -66,6 +66,8 @@ const EVENTS: MessageEvent[] = [
   'rescheduled',
   'canceled',
   'staff_new_booking',
+  'staff_rescheduled',
+  'staff_canceled',
 ];
 const CHANNELS: MessageChannel[] = ['whatsapp', 'email'];
 const SAMPLE: TemplateVars = {
@@ -80,6 +82,9 @@ const SAMPLE: TemplateVars = {
   link_cancelar: 'https://barbersaas.com/b/demo/cita/…',
   link_reprogramar: 'https://barbersaas.com/b/demo/cita/…',
   total: 'S/ 45.00',
+  cliente_completo: 'Ana Torres',
+  telefono_cliente: '+51 987 654 321',
+  link_agenda: 'https://barbersaas.com/s/demo/agenda?d=2026-11-10',
 };
 
 @ApiTags('shop · WhatsApp y notificaciones')

@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import type { MessageChannel, MessageEvent } from '../../generated/prisma/enums';
+import { RequestContext } from '../../common/request-context/request-context';
 import type { Tx } from '../../infra/prisma/prisma.service';
+import { normalizePhone } from '../appointments/phone';
 import { readNotificationSettings } from '../shop/settings.schemas';
 
 /** Cambios de una cita que disparan mensajes. */
@@ -36,7 +38,7 @@ export class NotificationsService {
               select: {
                 status: true,
                 deletedAt: true,
-                user: { select: { email: true, phone: true } },
+                user: { select: { id: true, email: true, phone: true } },
               },
             },
           },
@@ -66,7 +68,12 @@ export class NotificationsService {
     ) => {
       if (!a.customer) return;
       for (const ch of CHANNELS) {
-        if (!settings.events[event]?.[ch]) continue;
+        if (
+          !(settings.events as Partial<Record<MessageEvent, Record<MessageChannel, boolean>>>)[
+            event
+          ]?.[ch]
+        )
+          continue;
         const to =
           ch === 'whatsapp' ? (a.customer.waOptIn ? a.customer.phoneE164 : null) : a.customer.email;
         if (to)
@@ -84,27 +91,32 @@ export class NotificationsService {
     // Un walk-in está en el local: no tiene sentido confirmarle por WhatsApp.
     const walkIn = a.source === 'walk_in';
 
-    if (change === 'created' && !walkIn) {
+    if (change === 'created' && !walkIn)
       toCustomer(a.status === 'pending' ? 'booking_requested' : 'booking_confirmed');
-      const member = a.staff.membership;
-      if (
-        a.source === 'online' &&
-        member &&
-        member.status === 'active' &&
-        !member.deletedAt &&
-        member.user
-      ) {
+
+    // Equipo: cita nueva (también las que crea el dueño en la agenda), reprogramada o cancelada.
+    const teamEvent: MessageEvent | null =
+      change === 'created' && !walkIn
+        ? 'staff_new_booking'
+        : change === 'rescheduled'
+          ? 'staff_rescheduled'
+          : change === 'canceled'
+            ? 'staff_canceled'
+            : null;
+    if (teamEvent) {
+      for (const m of await this.teamRecipients(tx, a, settings.team)) {
         for (const ch of CHANNELS) {
-          if (!settings.events.staff_new_booking[ch]) continue;
-          const to = ch === 'whatsapp' ? member.user.phone : member.user.email;
+          if (!settings.team[ch]) continue;
+          const to = ch === 'whatsapp' ? (m.phone ? normalizePhone(m.phone) : null) : m.email;
           if (to)
             rows.push({
-              event: 'staff_new_booking',
+              event: teamEvent,
               channel: ch,
               to,
               recipientKind: 'staff',
               scheduledFor: now,
-              dedupeKey: null,
+              // Uno por persona, canal y versión de la cita (un doble disparo no duplica).
+              dedupeKey: `${teamEvent}:${ch}:${m.userId}:${a.id}:${a.startAt.getTime()}`,
             });
         }
       }
@@ -144,5 +156,47 @@ export class NotificationsService {
         skipDuplicates: true,
       });
     }
+  }
+
+  /**
+   * A quién del equipo se avisa: el barbero de la cita y/o el dueño y los administradores activos.
+   * Nunca a quien hizo el cambio (si el dueño agenda, no se avisa a sí mismo).
+   */
+  private async teamRecipients(
+    tx: Tx,
+    a: {
+      barbershopId: string;
+      staff: {
+        membership: {
+          status: string;
+          deletedAt: Date | null;
+          user: { id: string; email: string; phone: string | null } | null;
+        } | null;
+      };
+    },
+    team: { barber: boolean; admins: boolean },
+  ): Promise<Array<{ userId: string; email: string; phone: string | null }>> {
+    const out = new Map<string, { userId: string; email: string; phone: string | null }>();
+    const m = a.staff.membership;
+    if (team.barber && m?.user && m.status === 'active' && !m.deletedAt)
+      out.set(m.user.id, { userId: m.user.id, email: m.user.email, phone: m.user.phone });
+    if (team.admins) {
+      const admins = await tx.membership.findMany({
+        where: {
+          barbershopId: a.barbershopId,
+          role: { in: ['owner', 'admin'] },
+          status: 'active',
+          deletedAt: null,
+          userId: { not: null },
+        },
+        select: { user: { select: { id: true, email: true, phone: true } } },
+      });
+      for (const x of admins)
+        if (x.user)
+          out.set(x.user.id, { userId: x.user.id, email: x.user.email, phone: x.user.phone });
+    }
+    const actor = RequestContext.get()?.userId;
+    if (actor) out.delete(actor);
+    return [...out.values()];
   }
 }

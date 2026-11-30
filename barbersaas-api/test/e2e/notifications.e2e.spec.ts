@@ -137,6 +137,8 @@ afterAll(async () => {
 describe('encolado en la misma transacción que la cita', () => {
   it('reserva online: confirmación por WhatsApp y email, recordatorio a 24 h y aviso al barbero', async () => {
     const { S } = await setupShop('nq1');
+    // El barbero (aquí también dueño) tiene su WhatsApp: el aviso al equipo va por WhatsApp.
+    await owner.query(`UPDATE users SET phone = '+51911000222' WHERE id = $1`, [S.ownerUserId]);
     const d = limaDate(7, 1);
     const appt = (await book(S, at(d, '10:00'))).body;
     const logs = await logsOf(appt.id);
@@ -144,7 +146,7 @@ describe('encolado en la misma transacción que la cita', () => {
       'booking_confirmed/email/customer',
       'booking_confirmed/whatsapp/customer',
       'reminder/whatsapp/customer',
-      'staff_new_booking/email/staff',
+      'staff_new_booking/whatsapp/staff',
     ]);
     const reminder = logs.find((l) => l.event === 'reminder')!;
     expect(new Date(reminder.scheduled_for).toISOString()).toBe(
@@ -204,7 +206,7 @@ describe('encolado en la misma transacción que la cita', () => {
     expect(events).toContain('reminder');
   });
 
-  it('desde el panel: sin aviso al barbero; walk-in: ningún mensaje; preferencias por evento y varios recordatorios', async () => {
+  it('desde el panel: no se avisa a quien agenda; walk-in: ningún mensaje; preferencias por evento y varios recordatorios', async () => {
     const { S, api } = await setupShop('nq4');
     await api
       .put('/v1/shop/settings/notifications', {
@@ -466,7 +468,7 @@ describe('plantillas', () => {
   it('lista, valida variables, personaliza (se usa al enviar), previsualiza y vuelve al default', async () => {
     const { S, api } = await setupShop('nt1');
     const list = await api.get('/v1/shop/message-templates').expect(200);
-    expect(list.body.templates).toHaveLength(12);
+    expect(list.body.templates).toHaveLength(16);
     expect(list.body.variables).toContain('link_cancelar');
 
     const bad = await api
@@ -672,5 +674,98 @@ describe('webhooks', () => {
         ])
       ).rows[0].status,
     ).toBe('delivered');
+  });
+});
+
+describe('avisos al equipo', () => {
+  async function teamShop(label: string) {
+    const { S, api } = await setupShop(label);
+    await owner.query(`UPDATE users SET phone = '+51911000222' WHERE id = $1`, [S.ownerUserId]);
+    const adminId = randomUUID();
+    await owner.query(
+      `INSERT INTO users (id, email, full_name, phone, updated_at) VALUES ($1, $2, 'Admin', '922000333', now())`,
+      [adminId, `${adminId}@test.pe`],
+    );
+    await owner.query(
+      `INSERT INTO memberships (id, barbershop_id, user_id, role, status, updated_at) VALUES ($1, $2, $3, 'admin', 'active', now())`,
+      [randomUUID(), S.barbershopId, adminId],
+    );
+    return { S, api };
+  }
+  const team = async (id: string) =>
+    (await logsOf(id))
+      .filter((l) => l.recipient_kind === 'staff')
+      .map((l) => `${l.event}/${l.channel}/${l.to}`)
+      .sort();
+
+  it('cita online: barbero y administradores por WhatsApp (teléfono normalizado); reprogramar y cancelar también avisan', async () => {
+    const { S } = await teamShop('nt1');
+    const d = limaDate(8, 1);
+    const appt = (await book(S, at(d, '10:00'))).body;
+    expect(await team(appt.id)).toEqual([
+      'staff_new_booking/whatsapp/+51911000222',
+      'staff_new_booking/whatsapp/+51922000333',
+    ]);
+    await request(t.http)
+      .post(`/v1/public/appointments/${appt.manageToken}/reschedule`)
+      .send({ startAt: at(d, '15:00') })
+      .expect(200);
+    await request(t.http)
+      .post(`/v1/public/appointments/${appt.manageToken}/cancel`)
+      .send({})
+      .expect(200);
+    const all = await team(appt.id);
+    expect(all.filter((x) => x.startsWith('staff_rescheduled'))).toHaveLength(2);
+    expect(all.filter((x) => x.startsWith('staff_canceled'))).toHaveLength(2);
+  });
+
+  it('quien agenda desde el panel no recibe aviso; el resto del equipo sí; se puede apagar por destinatario', async () => {
+    const { S, api } = await teamShop('nt2');
+    const d = limaDate(8, 2);
+    const create = (hh: string) =>
+      api
+        .post('/v1/shop/appointments', {
+          serviceIds: [S.serviceId],
+          staffId: S.staffId,
+          startAt: at(d, hh),
+          source: 'phone',
+          customer: { fullName: 'Por Teléfono', phone: '911222333' },
+        })
+        .expect(201);
+    const a1 = (await create('10:00')).body;
+    expect(await team(a1.id)).toEqual(['staff_new_booking/whatsapp/+51922000333']);
+
+    await api
+      .put('/v1/shop/settings/notifications', {
+        team: { barber: true, admins: false, whatsapp: true, email: true },
+      })
+      .expect(200);
+    const a2 = (await book(S, at(d, '12:00'))).body;
+    // Solo el barbero (el dueño), por WhatsApp y correo.
+    expect((await team(a2.id)).map((x) => x.split('/').slice(0, 2).join('/'))).toEqual([
+      'staff_new_booking/email',
+      'staff_new_booking/whatsapp',
+    ]);
+  });
+
+  it('un teléfono inválido en Mi cuenta se rechaza; uno local se guarda con +51', async () => {
+    const { S } = await setupShop('nt3');
+    const token = await t.tokenFor(S.ownerUserId);
+    await request(t.http)
+      .patch('/v1/me')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ phone: '123' })
+      .expect(400);
+    const r = await request(t.http)
+      .patch('/v1/me')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ phone: '987 654 321' })
+      .expect(200);
+    expect(r.body.phone).toBe('+51987654321');
+    await request(t.http)
+      .patch('/v1/me')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ phone: null })
+      .expect(200);
   });
 });

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Client } from 'pg';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { EvolutionSender } from '../../src/modules/notifications/providers/evolution';
 import { SenderRegistry } from '../../src/modules/notifications/sender-registry';
 import type { OutgoingMessage } from '../../src/modules/notifications/providers/types';
 import { WhatsAppHealthService } from '../../src/modules/notifications/whatsapp-health.service';
@@ -325,5 +326,47 @@ describe('WhatsApp de la plataforma (número de Cognira)', () => {
         .expect(200)
     ).body;
     expect(after).toMatchObject({ state: 'open', phone: '+51999888777' });
+  });
+});
+
+describe('avisos al equipo desde el número de Cognira', () => {
+  it('salen por la instancia de la plataforma, sin el ritmo ni el cupo del número de la barbería', async () => {
+    const registry = t.app.get(SenderRegistry);
+    vi.spyOn(registry, 'teamViaPlatform').mockReturnValue(true);
+    // En producción WHATSAPP_PLATFORM_PROVIDER=evolution: el número de Cognira es su instancia.
+    vi.spyOn(registry, 'platform').mockReturnValue(
+      new EvolutionSender(registry.evolution(), 'cognira-plataforma'),
+    );
+    link('cognira-plataforma', '51999888777');
+    const id = randomUUID();
+    await owner.query(
+      `INSERT INTO message_logs (id, barbershop_id, appointment_id, event, channel, provider, "to", status, recipient_kind, scheduled_for, updated_at)
+       VALUES ($1, $2, $3, 'staff_new_booking', 'whatsapp', 'pending', '+51911000222', 'queued', 'staff', now() - interval '1 day', now())`,
+      [id, A.barbershopId, A.appointmentId],
+    );
+    const before = sent.length;
+    // A las 23:00 de Lima: el número de la barbería estaría en descanso; el aviso al equipo igual sale.
+    const night = new Date(
+      Date.UTC(
+        new Date().getUTCFullYear(),
+        new Date().getUTCMonth(),
+        new Date().getUTCDate() + 1,
+        4,
+        0,
+        0,
+      ),
+    );
+    await t.app.get(DispatcherService).processBatch(500, night);
+    const row = (
+      await owner.query<{ status: string; provider: string; body: string }>(
+        'SELECT status, provider, body FROM message_logs WHERE id = $1',
+        [id],
+      )
+    ).rows[0]!;
+    expect(row).toMatchObject({ status: 'sent', provider: 'cognira' });
+    expect(row.body).toMatch(/Nueva cita/);
+    const out = sent.slice(before).find((x) => x.number === '51911000222');
+    expect(out?.instance).toBe('cognira-plataforma');
+    vi.restoreAllMocks();
   });
 });

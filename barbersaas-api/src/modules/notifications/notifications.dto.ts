@@ -11,6 +11,8 @@ const Event = z.enum([
   'rescheduled',
   'canceled',
   'staff_new_booking',
+  'staff_rescheduled',
+  'staff_canceled',
 ]);
 const Channel = z.enum(['whatsapp', 'email']);
 const Status = z.enum(['queued', 'sending', 'manual', 'sent', 'delivered', 'read', 'failed']);

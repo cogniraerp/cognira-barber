@@ -8,6 +8,7 @@ import {
   useMeControllerCreateBarbershop,
   usePublicSlugControllerAvailability,
 } from '@/api/generated/endpoints';
+import { MyWhatsApp } from '@/components/account/my-whatsapp';
 import { EmailVerifyBanner } from '@/components/account/email-verify-banner';
 import { LanguageToggle } from '@/components/layout/language-toggle';
 import { Button } from '@/components/ui/button';
@@ -52,6 +53,7 @@ export function AccountPage() {
       </header>
 
       <EmailVerifyBanner className="rounded-xl" />
+      <MyWhatsApp />
 
       {user.platformRole && (
         <Link to="/platform" className={buttonVariants({ variant: 'outline', className: 'justify-between' })}>
