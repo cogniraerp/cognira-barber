@@ -17,7 +17,7 @@ import {
   Store,
   UserRound,
   Users,
-  Wallet, ChartColumn, Menu, X } from 'lucide-react';
+  Wallet, ChartColumn, Menu, X, Download } from 'lucide-react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router';
@@ -26,6 +26,7 @@ import { WhatsAppDisconnectedBanner } from '@/components/whatsapp/disconnected-b
 import { SuspendedScreen } from './suspended-screen';
 import { BrandMark, Initials, Wordmark } from '@/components/brand';
 import { sideItem } from '@/components/side-item';
+import { InstallApp } from '@/components/install/install-app';
 import { isApiError } from '@/api/errors';
 import { useProfileControllerGetBranding, useShopContextControllerGet } from '@/api/generated/endpoints';
 import { tenantQueryClient } from '@/app/query-client';
@@ -265,6 +266,14 @@ function ShopShell({ slug }: { slug: string }) {
               <ExternalLink className="size-5 shrink-0" aria-hidden />
               <span className="truncate">{t('nav.publicPage')}</span>
             </a>
+            <InstallApp>
+              {(open) => (
+                <button type="button" onClick={open} className={cn(sideItem(false), 'w-full')}>
+                  <Download className="size-5 shrink-0" aria-hidden />
+                  <span className="truncate">Instalar app</span>
+                </button>
+              )}
+            </InstallApp>
           </nav>
           <div className="shrink-0 border-t border-white/5 p-3">
             <div className="flex items-center gap-3 rounded-xl p-2">

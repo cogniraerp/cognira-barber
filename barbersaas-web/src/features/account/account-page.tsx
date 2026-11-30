@@ -9,6 +9,7 @@ import {
   usePublicSlugControllerAvailability,
 } from '@/api/generated/endpoints';
 import { MyWhatsApp } from '@/components/account/my-whatsapp';
+import { InstallApp } from '@/components/install/install-app';
 import { EmailVerifyBanner } from '@/components/account/email-verify-banner';
 import { LanguageToggle } from '@/components/layout/language-toggle';
 import { Button } from '@/components/ui/button';
@@ -54,6 +55,7 @@ export function AccountPage() {
 
       <EmailVerifyBanner className="rounded-xl" />
       <MyWhatsApp />
+      <InstallApp className="justify-self-start" />
 
       {user.platformRole && (
         <Link to="/platform" className={buttonVariants({ variant: 'outline', className: 'justify-between' })}>
