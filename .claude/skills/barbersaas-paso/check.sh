@@ -32,7 +32,7 @@ if [[ "$TARGET" == api || "$TARGET" == all ]]; then
 fi
 if [[ "$TARGET" == web || "$TARGET" == all ]]; then
   run "web typecheck" barbersaas-web "npx tsc -b" "^$"
-  run "web lint"      barbersaas-web "npx eslint src e2e" "^$"
+  run "web lint"      barbersaas-web "npx eslint ." "^$"
   run "web unit"      barbersaas-web "npx vitest run" "Tests "
   $E2E && run "web e2e" barbersaas-web "pnpm exec playwright test --reporter=line" "passed|failed"
 fi

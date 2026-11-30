@@ -1,11 +1,14 @@
+/* global self, URL */
 /* Notificaciones push de Cognira Barber (lo importa el service worker que genera Workbox). */
 self.addEventListener('push', (event) => {
-  let data = {};
-  try {
-    data = event.data ? event.data.json() : {};
-  } catch {
-    data = { body: event.data ? event.data.text() : '' };
-  }
+  const read = () => {
+    try {
+      return event.data ? event.data.json() : {};
+    } catch {
+      return { body: event.data ? event.data.text() : '' };
+    }
+  };
+  const data = read();
   const title = data.title || 'Cognira Barber';
   event.waitUntil(
     self.registration.showNotification(title, {
