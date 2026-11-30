@@ -31,6 +31,8 @@ export default defineConfig({
       workbox: {
         // La API nunca se cachea en el service worker (datos por usuario/barbería).
         navigateFallbackDenylist: [/^\/v1\//],
+        // Notificaciones push (public/push-sw.js).
+        importScripts: ['/push-sw.js'],
         runtimeCaching: [],
       },
     }),

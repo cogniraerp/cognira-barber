@@ -8,6 +8,8 @@ export interface OutgoingMessage {
   subject?: string;
   /** Plantilla aprobada por Meta (mensajes iniciados por la empresa fuera de la ventana de 24 h). */
   template?: { name: string; language: string; params: string[] };
+  /** Push: a dónde lleva al tocar la notificación. */
+  url?: string;
 }
 
 export interface SendResult {

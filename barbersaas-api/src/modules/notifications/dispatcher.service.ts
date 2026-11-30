@@ -8,6 +8,7 @@ import { PrismaService, type Tx } from '../../infra/prisma/prisma.service';
 import { readPreferences } from '../shop/settings.schemas';
 import { decide, startOfLimaDay } from './providers/evolution-pacing';
 import { DeferError, ProviderError, type OutgoingMessage } from './providers/types';
+import { PushService } from './push.service';
 import { SenderRegistry } from './sender-registry';
 import { DEFAULT_TEMPLATES, render, variablesInOrder, type TemplateVars } from './templates';
 
@@ -41,6 +42,7 @@ export class DispatcherService {
     private readonly senders: SenderRegistry,
     private readonly tokens: ManageTokenService,
     private readonly plans: PlanLimitsService,
+    private readonly push: PushService,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
@@ -116,7 +118,10 @@ export class DispatcherService {
             status: r.status,
             providerMessageId: r.providerMessageId,
             actionUrl: r.actionUrl ?? null,
-            provider: prepared.viaPlatform ? 'cognira' : prepared.sender.name,
+            provider:
+              prepared.viaPlatform && prepared.sender.name !== 'push'
+                ? 'cognira'
+                : prepared.sender.name,
             body: prepared.message.body,
             sentAt: r.status === 'sent' ? now : null,
             lockedAt: null,
@@ -321,6 +326,13 @@ export class DispatcherService {
     };
 
     if (log.channel === 'email') return { sender: this.senders.email(), message };
+    // Push: `to` es el usuario; va a todos sus teléfonos y al tocarla abre la agenda de ese día.
+    if (log.channel === 'push')
+      return {
+        sender: await this.push.senderFor(log.to),
+        message: { ...message, url: vars.link_agenda },
+        viaPlatform: true,
+      };
 
     // Avisos al equipo: desde el número de Cognira (no gastan el cupo de WhatsApp de la barbería y,
     // si el dueño usa el número de la barbería, igual le suena: no es un "mensaje a mí mismo").

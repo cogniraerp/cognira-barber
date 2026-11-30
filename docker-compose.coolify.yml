@@ -60,6 +60,10 @@ x-api-env: &api-env
   EVOLUTION_WARMUP_DAILY_CAP: ${EVOLUTION_WARMUP_DAILY_CAP:-60}
   EVOLUTION_QUIET_HOURS: ${EVOLUTION_QUIET_HOURS:-21:30-07:30}
   EVOLUTION_REPLY_HINT: ${EVOLUTION_REPLY_HINT:-true}
+  # Notificaciones push (Web Push). Claves: npx web-push generate-vapid-keys (distintas por ambiente).
+  VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY}
+  VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY}
+  VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:soporte@cognira.pe}
   SENTRY_DSN: ${SENTRY_DSN}
   SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-production}
 

@@ -45,3 +45,24 @@ export class CreateMyBarbershopDto extends createZodDto(CreateMyBarbershopSchema
 export class CreatedBarbershopDto extends createZodDto(
   z.object({ id: z.uuid(), slug: z.string() }),
 ) {}
+
+// ── Notificaciones push (este teléfono) ──
+export const PushStatusQuerySchema = z.object({ endpoint: z.url().max(1000).optional() });
+export class PushStatusQueryDto extends createZodDto(PushStatusQuerySchema) {}
+export const PushStatusSchema = z.object({
+  /** Clave pública VAPID; null si el servidor no tiene push configurado. */
+  publicKey: z.string().nullable(),
+  devices: z.number().int(),
+  thisDevice: z.boolean(),
+});
+export class PushStatusDto extends createZodDto(PushStatusSchema) {}
+export const PushSubscribeSchema = z.object({
+  endpoint: z
+    .url()
+    .max(1000)
+    .refine((u) => u.startsWith('https://'), 'Debe ser https'),
+  keys: z.object({ p256dh: z.string().min(20).max(200), auth: z.string().min(8).max(100) }),
+});
+export class PushSubscribeDto extends createZodDto(PushSubscribeSchema) {}
+export const PushUnsubscribeSchema = z.object({ endpoint: z.url().max(1000) });
+export class PushUnsubscribeDto extends createZodDto(PushUnsubscribeSchema) {}

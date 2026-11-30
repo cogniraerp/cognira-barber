@@ -614,6 +614,14 @@ Cita nueva (online o desde la agenda), reprogramada o cancelada → `staff_new_b
 - Teléfono: `users.phone`, que `PATCH /v1/me` guarda normalizado (+51…).
 - Con `WHATSAPP_PLATFORM_PROVIDER=evolution`, el WhatsApp sale por la instancia de Cognira (`provider = 'cognira'`): sin el ritmo anti-bloqueo ni el cupo del número de la barbería.
 
+## Notificaciones push
+
+Web Push con claves VAPID (`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`; sin ellas la opción no aparece).
+- `GET /v1/me/push?endpoint=`, `POST /v1/me/push/subscriptions`, `POST /v1/me/push/unsubscribe`, `POST /v1/me/push/test`.
+- Tabla `push_subscriptions` (solo contexto `system`; baja lógica en `revoked_at`, también cuando el servicio responde 404/410).
+- Los avisos al equipo se encolan con `channel = 'push'` y `to = userId` para quien tenga teléfonos activos (`settings.notifications.team.push`).
+- Web: `public/push-sw.js` (lo importa el service worker de Workbox). En iPhone solo con la app instalada (iOS 16.4+).
+
 ## Verificación en dos pasos (2FA)
 
 TOTP (RFC 6238, apps como Google Authenticator) para cualquier cuenta; la web la ofrece en **Plataforma → Seguridad**.

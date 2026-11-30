@@ -740,7 +740,8 @@
               "type": "string",
               "enum": [
                 "whatsapp",
-                "email"
+                "email",
+                "push"
               ]
             }
           },
@@ -1358,6 +1359,129 @@
         },
         "tags": [
           "public"
+        ]
+      }
+    },
+    "/v1/me/push": {
+      "get": {
+        "operationId": "MeController_pushStatus",
+        "parameters": [
+          {
+            "name": "endpoint",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 1000,
+              "format": "uri",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushStatusDto_Output"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/v1/me/push/subscriptions": {
+      "post": {
+        "operationId": "MeController_pushSubscribe",
+        "parameters": [
+          {
+            "name": "user-agent",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushSubscribeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/v1/me/push/unsubscribe": {
+      "post": {
+        "operationId": "MeController_pushUnsubscribe",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushUnsubscribeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/v1/me/push/test": {
+      "post": {
+        "operationId": "MeController_pushTest",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "me"
         ]
       }
     },
@@ -9802,7 +9926,8 @@
                   "type": "string",
                   "enum": [
                     "whatsapp",
-                    "email"
+                    "email",
+                    "push"
                   ]
                 },
                 "subject": {
@@ -9890,7 +10015,8 @@
             "type": "string",
             "enum": [
               "whatsapp",
-              "email"
+              "email",
+              "push"
             ]
           },
           "subject": {
@@ -10168,7 +10294,8 @@
               "barber": true,
               "admins": true,
               "whatsapp": true,
-              "email": false
+              "email": false,
+              "push": true
             },
             "properties": {
               "barber": {
@@ -10186,13 +10313,18 @@
               "email": {
                 "default": false,
                 "type": "boolean"
+              },
+              "push": {
+                "default": true,
+                "type": "boolean"
               }
             },
             "required": [
               "barber",
               "admins",
               "whatsapp",
-              "email"
+              "email",
+              "push"
             ],
             "additionalProperties": false
           },
@@ -10398,7 +10530,8 @@
               "barber": true,
               "admins": true,
               "whatsapp": true,
-              "email": false
+              "email": false,
+              "push": true
             },
             "type": "object",
             "properties": {
@@ -10416,6 +10549,10 @@
               },
               "email": {
                 "default": false,
+                "type": "boolean"
+              },
+              "push": {
+                "default": true,
                 "type": "boolean"
               }
             }
@@ -10505,7 +10642,8 @@
                   "type": "string",
                   "enum": [
                     "whatsapp",
-                    "email"
+                    "email",
+                    "push"
                   ]
                 },
                 "recipientKind": {
@@ -10651,7 +10789,8 @@
             "type": "string",
             "enum": [
               "whatsapp",
-              "email"
+              "email",
+              "push"
             ]
           },
           "recipientKind": {
@@ -11355,6 +11494,75 @@
           "slug"
         ],
         "additionalProperties": false
+      },
+      "PushStatusDto_Output": {
+        "type": "object",
+        "properties": {
+          "publicKey": {
+            "type": "string",
+            "nullable": true
+          },
+          "devices": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "thisDevice": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "publicKey",
+          "devices",
+          "thisDevice"
+        ],
+        "additionalProperties": false
+      },
+      "PushSubscribeDto": {
+        "type": "object",
+        "properties": {
+          "endpoint": {
+            "type": "string",
+            "maxLength": 1000,
+            "format": "uri"
+          },
+          "keys": {
+            "type": "object",
+            "properties": {
+              "p256dh": {
+                "type": "string",
+                "minLength": 20,
+                "maxLength": 200
+              },
+              "auth": {
+                "type": "string",
+                "minLength": 8,
+                "maxLength": 100
+              }
+            },
+            "required": [
+              "p256dh",
+              "auth"
+            ]
+          }
+        },
+        "required": [
+          "endpoint",
+          "keys"
+        ]
+      },
+      "PushUnsubscribeDto": {
+        "type": "object",
+        "properties": {
+          "endpoint": {
+            "type": "string",
+            "maxLength": 1000,
+            "format": "uri"
+          }
+        },
+        "required": [
+          "endpoint"
+        ]
       },
       "TwoFactorStatusDto": {
         "type": "object",

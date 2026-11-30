@@ -15,6 +15,8 @@ const Event = z.enum([
   'staff_canceled',
 ]);
 const Channel = z.enum(['whatsapp', 'email']);
+/** En el registro también aparecen las notificaciones push al equipo. */
+const AnyChannel = z.enum(['whatsapp', 'email', 'push']);
 const Status = z.enum(['queued', 'sending', 'manual', 'sent', 'delivered', 'read', 'failed']);
 
 /** Nunca incluye secretos: solo si hay credenciales guardadas. */
@@ -84,7 +86,7 @@ export class TestResultDto extends createZodDto(TestResultSchema) {}
 
 export const TemplateSchema = z.object({
   event: Event,
-  channel: Channel,
+  channel: AnyChannel,
   subject: z.string().nullable(),
   body: z.string(),
   source: z.enum(['default', 'custom']),
@@ -118,14 +120,14 @@ export class NotificationSettingsDto extends createZodDto(NotificationSettingsSc
 
 export const LogsQuerySchema = PaginationQuerySchema.extend({
   status: Status.optional(),
-  channel: Channel.optional(),
+  channel: AnyChannel.optional(),
   appointmentId: z.uuid().optional(),
 });
 export class LogsQueryDto extends createZodDto(LogsQuerySchema) {}
 export const MessageLogSchema = z.object({
   id: z.uuid(),
   event: Event,
-  channel: Channel,
+  channel: AnyChannel,
   recipientKind: z.string(),
   to: z.string(),
   status: Status,

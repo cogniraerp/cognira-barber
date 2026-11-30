@@ -102,6 +102,13 @@ export const EnvSchema = z
       .default('21:30-07:30'),
     /** Agrega "Si tienes alguna duda, responde a este mensaje" (fomenta respuestas: mejor reputación). */
     EVOLUTION_REPLY_HINT: bool.default(true),
+    /**
+     * Notificaciones push (Web Push). Claves VAPID: `npx web-push generate-vapid-keys`.
+     * Sin ellas, la opción de notificaciones no aparece. SUBJECT: mailto: de contacto.
+     */
+    VAPID_PUBLIC_KEY: z.string().default(''),
+    VAPID_PRIVATE_KEY: z.string().default(''),
+    VAPID_SUBJECT: z.string().default('mailto:soporte@cognira.pe'),
     /** Con qué se envía el WhatsApp de la plataforma: cloud (Meta, oficial) o evolution (QR). */
     WHATSAPP_PLATFORM_PROVIDER: z.enum(['cloud', 'evolution']).default('cloud'),
     WHATSAPP_GRAPH_VERSION: z.string().default('v21.0'),

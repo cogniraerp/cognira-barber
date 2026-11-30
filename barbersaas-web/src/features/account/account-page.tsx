@@ -9,6 +9,7 @@ import {
   usePublicSlugControllerAvailability,
 } from '@/api/generated/endpoints';
 import { MyWhatsApp } from '@/components/account/my-whatsapp';
+import { PushToggle } from '@/components/account/push-toggle';
 import { InstallApp } from '@/components/install/install-app';
 import { EmailVerifyBanner } from '@/components/account/email-verify-banner';
 import { LanguageToggle } from '@/components/layout/language-toggle';
@@ -55,6 +56,7 @@ export function AccountPage() {
 
       <EmailVerifyBanner className="rounded-xl" />
       <MyWhatsApp />
+      <PushToggle />
       <InstallApp className="justify-self-start" />
 
       {user.platformRole && (

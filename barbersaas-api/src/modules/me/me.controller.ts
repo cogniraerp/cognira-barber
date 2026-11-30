@@ -1,4 +1,15 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Patch, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Headers,
+  HttpCode,
+  HttpStatus,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
+import { AppError } from '../../common/errors/app-error';
 import { Throttle } from '@nestjs/throttler';
 import { ApiBearerAuth, ApiNoContentResponse, ApiTags } from '@nestjs/swagger';
 import { ZodResponse } from 'nestjs-zod';
@@ -21,8 +32,13 @@ import {
   CreatedBarbershopDto,
   MeDto,
   MyBarbershopsDto,
+  PushStatusDto,
+  PushStatusQueryDto,
+  PushSubscribeDto,
+  PushUnsubscribeDto,
   UpdateMeDto,
 } from './me.dto';
+import { PushService } from '../notifications/push.service';
 import { SignupService } from './signup.service';
 
 const meSelect = {
@@ -45,7 +61,51 @@ export class MeController {
     private readonly signup: SignupService,
     private readonly recovery: AccountRecoveryService,
     private readonly twoFactor: TwoFactorService,
+    private readonly push: PushService,
   ) {}
+
+  // ── Notificaciones push en mis teléfonos ──
+  @Get('push')
+  @ZodResponse({ type: PushStatusDto })
+  pushStatus(@CurrentUser() user: AuthUser, @Query() q: PushStatusQueryDto) {
+    return this.push.status(user.userId, q.endpoint);
+  }
+
+  @Post('push/subscriptions')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Throttle({ default: { limit: 20, ttl: 3_600_000 } })
+  @ApiNoContentResponse()
+  async pushSubscribe(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: PushSubscribeDto,
+    @Headers('user-agent') ua?: string,
+  ): Promise<void> {
+    if (!this.push.publicKey) throw AppError.conflict('Las notificaciones no están disponibles');
+    await this.push.subscribe(user.userId, { endpoint: dto.endpoint, ...dto.keys }, ua);
+  }
+
+  @Post('push/unsubscribe')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiNoContentResponse()
+  async pushUnsubscribe(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: PushUnsubscribeDto,
+  ): Promise<void> {
+    await this.push.unsubscribe(user.userId, dto.endpoint);
+  }
+
+  /** Manda una notificación de prueba a todos mis teléfonos. */
+  @Post('push/test')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Throttle({ default: { limit: 10, ttl: 3_600_000 } })
+  @ApiNoContentResponse()
+  async pushTest(@CurrentUser() user: AuthUser): Promise<void> {
+    try {
+      await this.push.test(user.userId);
+    } catch (e) {
+      throw AppError.conflict((e as Error).message);
+    }
+  }
 
   // ── Verificación en dos pasos (TOTP) de la propia cuenta ──
   @Get('2fa')

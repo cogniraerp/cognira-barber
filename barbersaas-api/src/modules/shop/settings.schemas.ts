@@ -230,8 +230,10 @@ export const NotificationSettingsSchema = z.object({
       admins: z.boolean().default(true),
       whatsapp: z.boolean().default(true),
       email: z.boolean().default(false),
+      /** Notificación en el teléfono de quien la haya activado. */
+      push: z.boolean().default(true),
     })
-    .default({ barber: true, admins: true, whatsapp: true, email: false }),
+    .default({ barber: true, admins: true, whatsapp: true, email: false, push: true }),
   /** Horas antes de la cita en que se envía el recordatorio (24 h, 2 h o ambos…). */
   reminderHours: z
     .array(

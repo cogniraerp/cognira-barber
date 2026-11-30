@@ -4,11 +4,13 @@ import { RequestContext } from '../../common/request-context/request-context';
 import type { Tx } from '../../infra/prisma/prisma.service';
 import { normalizePhone } from '../appointments/phone';
 import { readNotificationSettings } from '../shop/settings.schemas';
+import { PushService } from './push.service';
 
 /** Cambios de una cita que disparan mensajes. */
 export type AppointmentChange = 'created' | 'confirmed' | 'rescheduled' | 'canceled';
 
 const CHANNELS: MessageChannel[] = ['whatsapp', 'email'];
+const TEAM_CHANNELS: MessageChannel[] = ['whatsapp', 'email', 'push'];
 
 /**
  * Encola mensajes y recordatorios DENTRO de la transacción que modifica la cita:
@@ -17,6 +19,8 @@ const CHANNELS: MessageChannel[] = ['whatsapp', 'email'];
  */
 @Injectable()
 export class NotificationsService {
+  constructor(private readonly push: PushService) {}
+
   async onAppointment(
     tx: Tx,
     change: AppointmentChange,
@@ -104,10 +108,24 @@ export class NotificationsService {
             ? 'staff_canceled'
             : null;
     if (teamEvent) {
-      for (const m of await this.teamRecipients(tx, a, settings.team)) {
-        for (const ch of CHANNELS) {
-          if (!settings.team[ch]) continue;
-          const to = ch === 'whatsapp' ? (m.phone ? normalizePhone(m.phone) : null) : m.email;
+      const people = await this.teamRecipients(tx, a, settings.team);
+      // Push solo a quien activó las notificaciones en algún teléfono (el destino es su usuario).
+      const withPush = settings.team.push
+        ? await this.push.usersWithDevices(people.map((m) => m.userId))
+        : new Set<string>();
+      for (const m of people) {
+        for (const ch of TEAM_CHANNELS) {
+          if (ch !== 'push' && !settings.team[ch]) continue;
+          const to =
+            ch === 'whatsapp'
+              ? m.phone
+                ? normalizePhone(m.phone)
+                : null
+              : ch === 'email'
+                ? m.email
+                : withPush.has(m.userId)
+                  ? m.userId
+                  : null;
           if (to)
             rows.push({
               event: teamEvent,

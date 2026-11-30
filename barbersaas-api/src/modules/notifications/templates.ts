@@ -97,6 +97,10 @@ export const DEFAULT_TEMPLATES: Record<
     },
   },
   staff_new_booking: {
+    push: {
+      subject: '📅 Nueva cita · {{hora}}',
+      body: '{{cliente_completo}} · {{servicio}} con {{barbero}}, {{fecha}}',
+    },
     whatsapp: {
       body: '📅 *Nueva cita* en {{barberia}}\n👤 {{cliente_completo}} {{telefono_cliente}}\n✂️ {{servicio}} con {{barbero}}\n🗓️ {{fecha}}, {{hora}}\n\nVer agenda: {{link_agenda}}',
     },
@@ -106,6 +110,10 @@ export const DEFAULT_TEMPLATES: Record<
     },
   },
   staff_rescheduled: {
+    push: {
+      subject: '🔁 Cita reprogramada · {{hora}}',
+      body: '{{cliente_completo}} · {{servicio}} con {{barbero}}, ahora {{fecha}}',
+    },
     whatsapp: {
       body: '🔁 *Cita reprogramada* en {{barberia}}\n👤 {{cliente_completo}}\n✂️ {{servicio}} con {{barbero}}\n🗓️ Ahora: {{fecha}}, {{hora}}\n\nVer agenda: {{link_agenda}}',
     },
@@ -115,6 +123,10 @@ export const DEFAULT_TEMPLATES: Record<
     },
   },
   staff_canceled: {
+    push: {
+      subject: '❌ Cita cancelada · {{hora}}',
+      body: '{{cliente_completo}} · {{servicio}} con {{barbero}}, {{fecha}}. Horario libre.',
+    },
     whatsapp: {
       body: '❌ *Cita cancelada* en {{barberia}}\n👤 {{cliente_completo}}\n✂️ {{servicio}} con {{barbero}}\n🗓️ Era: {{fecha}}, {{hora}}\n\nEse horario quedó libre.',
     },

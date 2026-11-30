@@ -22,6 +22,7 @@ import {
   useShopNotificationsControllerVerify,
 } from '@/api/generated/endpoints';
 import { MyWhatsApp } from '@/components/account/my-whatsapp';
+import { PushToggle } from '@/components/account/push-toggle';
 import { QrLink } from '@/components/whatsapp/qr-link';
 import type { NotificationSettingsDto, WhatsAppConfigDto } from '@/api/generated/model';
 import { Button } from '@/components/ui/button';
@@ -194,7 +195,7 @@ function NotificationSettingsEditor({ initial }: { initial: NotificationSettings
   if (!f.events) return <Skeleton className="h-64" />;
   const events = f.events as Record<string, { whatsapp: boolean; email: boolean }>;
   const hours = (f.reminderHours ?? [24]) as number[];
-  const team: Team = { barber: true, admins: true, whatsapp: true, email: false, ...f.team };
+  const team: Team = { barber: true, admins: true, whatsapp: true, email: false, push: true, ...f.team };
   const toggleHour = (h: number) => setF({ ...f, reminderHours: (hours.includes(h) ? hours.filter((x) => x !== h) : [...hours, h].sort((a, b) => b - a).slice(0, 3)) as NotificationSettingsDto['reminderHours'] });
   return (
     <Section title="Qué mensajes se envían" description="Los walk-in (clientes sin reserva) no reciben mensajes.">
@@ -227,7 +228,7 @@ function NotificationSettingsEditor({ initial }: { initial: NotificationSettings
   );
 }
 
-type Team = { barber: boolean; admins: boolean; whatsapp: boolean; email: boolean };
+type Team = { barber: boolean; admins: boolean; whatsapp: boolean; email: boolean; push: boolean };
 
 /** Avisos al equipo: a quién y por dónde. Nunca se avisa a quien hizo el cambio. */
 function TeamAlerts({ value, onChange }: { value: Team; onChange: (v: Team) => void }) {
@@ -243,9 +244,11 @@ function TeamAlerts({ value, onChange }: { value: Team; onChange: (v: Team) => v
         <Checkbox label="Al dueño y administradores" checked={value.admins} onChange={set('admins')} />
         <Checkbox label="Por WhatsApp" checked={value.whatsapp} onChange={set('whatsapp')} />
         <Checkbox label="Por correo" checked={value.email} onChange={set('email')} />
+        <Checkbox label="Notificación en el celular" checked={value.push} onChange={set('push')} />
       </div>
-      <p className="text-xs text-slate-500">Cada persona pone su número abajo, en «Mi WhatsApp para avisos» (o en Mi cuenta).</p>
+      <p className="text-xs text-slate-500">Cada persona configura lo suyo abajo (o en Mi cuenta): su WhatsApp y las notificaciones en su teléfono.</p>
       <MyWhatsApp />
+      <PushToggle />
     </fieldset>
   );
 }

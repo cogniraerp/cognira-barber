@@ -49,6 +49,7 @@ api.staging.barber    A   172.212.202.62
 | `STORAGE_DRIVER`, `S3_*` | Cloudflare R2 | Ver `deploy/README.md` §1. Mientras no tengas R2, usa `STORAGE_DRIVER=local` (los archivos se pierden al redeplegar) |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM` | Gmail: `smtp.gmail.com`, `465`, `cogniraerp@gmail.com`, contraseña de aplicación y `Cognira Barber <cogniraerp@gmail.com>` | Correo por SMTP; tiene prioridad sobre Resend. Gmail permite unos 500 correos al día |
 | `RESEND_API_KEY` | alternativa a SMTP | Sin SMTP ni Resend no salen los correos (invitaciones, recuperar contraseña, libro de reclamaciones) |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | `npx web-push generate-vapid-keys`; `mailto:` de contacto | Notificaciones push. **Distintas en cada ambiente** y no cambiarlas: los teléfonos ya suscritos dejarían de recibir |
 | `SENTRY_DSN` | opcional | Monitoreo de errores |
 | `PUBLIC_SUBDOMAINS` | `false` | `true` solo cuando exista el comodín |
 
